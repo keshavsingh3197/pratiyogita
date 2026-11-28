@@ -4,6 +4,6 @@ export const environment = {
   // is sent with credentialed requests — admin.keshavsingh.in is only the frontend SPA (GitHub
   // Pages/Fastly, no API behind it); id.keshavsingh.in is the actual Render-hosted API domain.
   idpUrl: 'https://id.keshavsingh.in/api',
-  apiUrl: 'https://pratiyogita.onrender.com/api',
+  apiUrl: 'https://pratiyogita-api.keshavsingh.in/api',
   loginUrl: 'https://admin.keshavsingh.in/login',
 };
