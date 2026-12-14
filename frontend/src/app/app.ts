@@ -27,6 +27,14 @@ export class App {
     this.auth.refresh().subscribe({ error: () => this.auth.forceClear() });
   }
 
+  /** Moves focus to <main> so keyboard/screen-reader users bypass the header on every page. */
+  skipToMain(event: Event): void {
+    event.preventDefault();
+    const main = document.getElementById('main-content');
+    main?.focus();
+    main?.scrollIntoView();
+  }
+
   login(): void {
     this.auth.loginRedirect(location.origin);
   }

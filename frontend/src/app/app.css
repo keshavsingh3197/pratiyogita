@@ -63,7 +63,7 @@ main {
 }
 
 .eco-pill.active {
-  background: var(--brand-600);
+  background: #4338ca;
   color: #ffffff;
   font-weight: 600;
 }
@@ -72,7 +72,8 @@ main {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: saturate(1.4) blur(8px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -101,7 +102,7 @@ main {
   height: 2rem;
   border-radius: var(--radius-sm);
   background: var(--brand-600);
-  color: #fff;
+  color: var(--surface);
   font-weight: 800;
 }
 
@@ -112,15 +113,46 @@ main {
 }
 
 .nav-links a {
+  position: relative;
   color: var(--fg-muted);
   font-weight: 600;
   font-size: 0.92rem;
+  padding: var(--space-2) 0;
+  white-space: nowrap;
 }
 
 .nav-links a:hover,
 .nav-links a.active {
   color: var(--brand-600);
   text-decoration: none;
+}
+
+/* Underline indicator so the current section is clear without relying on colour alone. */
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 0.15s ease;
+}
+
+.nav-links a.active::after,
+.nav-links a:hover::after {
+  transform: scaleX(1);
+}
+
+.header-actions .is-current {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+}
+
+main:focus {
+  outline: none;
 }
 
 .header-actions {
@@ -142,6 +174,10 @@ main {
 .icon-btn:hover {
   border-color: var(--brand-500);
   text-decoration: none;
+}
+
+.lang-btn[aria-pressed='true'] {
+  color: var(--surface);
 }
 
 .site-footer {
@@ -184,12 +220,38 @@ main {
     flex-wrap: wrap;
   }
 
+  .header-row {
+    row-gap: var(--space-2);
+    padding: var(--space-3) 0 0;
+  }
+
   .nav-links {
     margin-left: 0;
     order: 3;
     width: 100%;
     gap: var(--space-4);
+    flex-wrap: nowrap;
     overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: var(--space-1);
+  }
+
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 44px-ish tap targets on touch screens. */
+  .nav-links a {
+    padding: var(--space-3) 0;
+  }
+
+  .header-actions {
+    gap: var(--space-2);
+  }
+
+  .header-actions .btn {
+    padding: 0.45rem 0.8rem;
+    font-size: 0.82rem;
   }
 
   .footer-row {

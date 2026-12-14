@@ -10,12 +10,10 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
   selector: 'app-competitions',
   imports: [DatePipe, LoadingStateComponent],
   template: `
-    <div class="row page-head">
-      <div>
-        <h1>{{ locale.t('pratiyogita.competitions.title', 'Competitions & Tournaments') }}</h1>
-        <p>{{ locale.t('pratiyogita.competitions.subtitle', 'Academic exams/olympiads and sports tournaments, side by side.') }}</p>
-      </div>
-    </div>
+    <header class="page-intro">
+      <h1>{{ locale.t('pratiyogita.competitions.title', 'Competitions & Tournaments') }}</h1>
+      <p>{{ locale.t('pratiyogita.competitions.subtitle', 'Academic exams/olympiads and sports tournaments, side by side.') }}</p>
+    </header>
 
     @if (loading() && !competitions().length) {
       <app-loading-state variant="cards" [count]="3" label="Loading competitions…" />
@@ -24,14 +22,17 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
     } @else if (competitions().length) {
       <div class="grid grid-cards">
         @for (c of competitions(); track c.id) {
-          <article class="card card-hover">
-            <div class="row">
+          <article class="card card-hover comp-card">
+            <div class="row badges">
               <span class="badge" [class.badge-warn]="c.type === 'Sports'">{{ c.type }}</span>
               <span class="badge badge-ok">{{ c.status }}</span>
             </div>
-            <h3>{{ c.name }}</h3>
+            <h2 class="comp-name">{{ c.name }}</h2>
             <p class="category">{{ c.category }} &middot; {{ c.level }}</p>
-            <p class="meta">Starts {{ c.startsAt | date: 'mediumDate' }}</p>
+            <p class="meta">
+              <span aria-hidden="true">📅</span>
+              Starts <time [attr.datetime]="c.startsAt">{{ c.startsAt | date: 'mediumDate' }}</time>
+            </p>
           </article>
         }
       </div>
@@ -40,10 +41,11 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
     }
   `,
   styles: `
-    .page-head { justify-content: space-between; margin-bottom: var(--space-6); }
+    .comp-card { display: flex; flex-direction: column; }
+    .comp-name { font-size: 1.05rem; font-weight: 700; }
     .category { margin-bottom: var(--space-1); font-weight: 500; color: var(--fg); }
-    .meta { margin-bottom: 0; font-size: 0.85rem; }
-    article .row { margin-bottom: var(--space-3); }
+    .meta { margin: auto 0 0; padding-top: var(--space-3); font-size: 0.85rem; border-top: 1px solid var(--border); }
+    .badges { margin-bottom: var(--space-3); }
   `,
 })
 export class CompetitionsComponent {

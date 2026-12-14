@@ -5,7 +5,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
   template: `
     @if (error) {
       <div class="error-box" role="alert">
-        <span>⚠️ {{ error }}</span>
+        <span><span aria-hidden="true">⚠️</span> {{ error }}</span>
         @if (showRetry) {
           <button type="button" class="btn btn-outline" (click)="retry.emit()">Retry</button>
         }
@@ -116,7 +116,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       padding: var(--space-4);
       border-radius: var(--radius);
       background: var(--danger-100);
-      color: #991b1b;
+      color: var(--danger-fg);
       font-weight: 600;
     }
     @keyframes prati-shimmer {

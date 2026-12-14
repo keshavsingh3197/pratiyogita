@@ -10,8 +10,10 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
   selector: 'app-news',
   imports: [DatePipe, LoadingStateComponent],
   template: `
-    <h1>{{ locale.t('pratiyogita.news.title', 'News') }}</h1>
-    <p>{{ locale.t('pratiyogita.news.subtitle', "What's next — results announcements, deadlines and upcoming events.") }}</p>
+    <header class="page-intro">
+      <h1>{{ locale.t('pratiyogita.news.title', 'News') }}</h1>
+      <p>{{ locale.t('pratiyogita.news.subtitle', "What's next — results announcements, deadlines and upcoming events.") }}</p>
+    </header>
 
     @if (loading() && !posts().length) {
       <app-loading-state variant="rows" [count]="4" label="Loading latest announcements…" />
@@ -20,10 +22,10 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
     } @else if (posts().length) {
       <div class="stack">
         @for (post of posts(); track post.id) {
-          <article class="card">
-            <h3>{{ post.title }}</h3>
+          <article class="card news-card">
+            <time class="meta" [attr.datetime]="post.publishedAt">{{ post.publishedAt | date: 'mediumDate' }}</time>
+            <h2 class="news-title">{{ post.title }}</h2>
             <p>{{ post.summary }}</p>
-            <small class="meta">{{ post.publishedAt | date: 'mediumDate' }}</small>
           </article>
         }
       </div>
@@ -32,7 +34,11 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
     }
   `,
   styles: `
-    .meta { color: var(--fg-muted); }
+    .stack { max-width: 760px; }
+    .news-card { border-left: 4px solid var(--brand-500); }
+    .news-card p { margin-bottom: 0; }
+    .news-title { font-size: 1.1rem; margin-top: var(--space-1); }
+    .meta { color: var(--fg-muted); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
   `,
 })
 export class NewsComponent {
