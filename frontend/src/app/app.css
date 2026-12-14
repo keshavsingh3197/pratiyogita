@@ -176,7 +176,11 @@ main:focus {
   text-decoration: none;
 }
 
-.lang-btn[aria-pressed='true'] {
+/* .btn-outline (transparent) is declared after .btn-primary globally, so the active language
+   lost its fill and rendered surface-on-surface (invisible). Paint the fill explicitly. */
+.lang-btn[aria-pressed='true'],
+.lang-btn[aria-pressed='true']:hover {
+  background: var(--brand-600);
   color: var(--surface);
 }
 
