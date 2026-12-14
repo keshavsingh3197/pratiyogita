@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { LocaleService } from '../../../core/services/locale.service';
 
 @Component({
   selector: 'app-loading-state',
@@ -7,7 +8,9 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       <div class="error-box" role="alert">
         <span><span aria-hidden="true">⚠️</span> {{ error }}</span>
         @if (showRetry) {
-          <button type="button" class="btn btn-outline" (click)="retry.emit()">Retry</button>
+          <button type="button" class="btn btn-outline retry-btn" (click)="retry.emit()">
+            <span aria-hidden="true">↻</span> {{ locale.t('pratiyogita.common.retry', 'Try again') }}
+          </button>
         }
       </div>
     } @else if (variant === 'cards') {
@@ -107,6 +110,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       color: var(--fg-muted);
       font-weight: 500;
     }
+    .retry-btn { color: inherit; border-color: currentColor; background: var(--surface); }
     .error-box {
       display: flex;
       align-items: center;
@@ -133,6 +137,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
   `,
 })
 export class LoadingStateComponent {
+  protected readonly locale = inject(LocaleService);
   @Input() variant: 'spinner' | 'cards' | 'rows' = 'cards';
   @Input() count = 3;
   @Input() label = 'Loading…';

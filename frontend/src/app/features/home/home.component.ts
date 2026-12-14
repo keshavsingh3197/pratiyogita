@@ -73,6 +73,10 @@ import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
       background-clip: text;
       color: transparent;
     }
+    /* Gradient text is invisible when the OS forces its own colours (Windows high contrast). */
+    @media (forced-colors: active) {
+      .hero h1 { background: none; color: CanvasText; }
+    }
     @media (max-width: 480px) {
       .hero { padding-top: var(--space-4); }
       .hero .cta-row .btn { flex: 1 1 100%; }

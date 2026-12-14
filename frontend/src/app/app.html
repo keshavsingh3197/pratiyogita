@@ -1,5 +1,5 @@
 <app-global-loader />
-<a class="skip-link" href="#main-content" (click)="skipToMain($event)">Skip to main content</a>
+<a class="skip-link" href="#main-content" (click)="skipToMain($event)">{{ locale.t('pratiyogita.a11y.skipToContent', 'Skip to main content') }}</a>
 @if (ecosystem.showEcosystemBar() && ecosystem.ecosystemBarSites().length > 0) {
   <nav class="ecosystem-strip" aria-label="Ecosystem Navigation">
     <div class="container eco-row">
@@ -59,9 +59,9 @@
         }
         <a routerLink="/register-school" routerLinkActive="is-current" ariaCurrentWhenActive="page" class="btn btn-outline">{{ locale.t('pratiyogita.nav.registerSchool', 'Register school') }}</a>
         <a routerLink="/settings" routerLinkActive="is-current" ariaCurrentWhenActive="page" class="icon-btn" [title]="locale.t('pratiyogita.nav.settings', 'Settings')" [attr.aria-label]="locale.t('pratiyogita.nav.settings', 'Settings')"><span aria-hidden="true">⚙️</span></a>
-        <button type="button" class="btn btn-outline" (click)="logout()">Sign out</button>
+        <button type="button" class="btn btn-outline" (click)="logout()">{{ locale.t('pratiyogita.auth.signOut', 'Sign out') }}</button>
       } @else {
-        <button type="button" class="btn btn-primary" (click)="login()">Sign in</button>
+        <button type="button" class="btn btn-primary" (click)="login()">{{ locale.t('pratiyogita.auth.signIn', 'Sign in') }}</button>
       }
     </div>
   </div>
@@ -80,7 +80,7 @@
     </div>
 
     <nav class="footer-links" aria-label="Footer">
-      <a routerLink="/contribute">Support platform</a>
+      <a routerLink="/contribute">{{ locale.t('pratiyogita.footer.support', 'Support platform') }}</a>
       @for (site of ecosystem.footerSites(); track site.key) {
         @if (site.key !== 'pratiyogita') {
           <a [href]="site.url" target="_blank" rel="noopener">{{ site.shortLabel || site.name }}</a>

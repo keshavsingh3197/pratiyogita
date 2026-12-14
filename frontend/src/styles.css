@@ -254,6 +254,16 @@ a:hover {
   padding: var(--space-6);
 }
 
+/* Long names, handles and URLs wrap inside cards instead of overflowing on phones. */
+.card {
+  overflow-wrap: break-word;
+}
+
+.card h2,
+.card h3 {
+  overflow-wrap: anywhere;
+}
+
 .card-hover {
   transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
@@ -460,6 +470,101 @@ tbody tr:last-child th {
   background: var(--danger-100);
   color: var(--danger-fg);
   font-weight: 600;
+}
+
+/* ---- Shared helpers (pills, step labels, compact buttons) ---- */
+.muted {
+  color: var(--fg-muted);
+}
+
+.small {
+  font-size: 0.84rem;
+}
+
+.badge-muted {
+  background: var(--bg);
+  color: var(--fg-muted);
+  border: 1px solid var(--border);
+}
+
+.pill {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pill-live {
+  border-color: var(--ok-500);
+  background: var(--ok-100);
+  color: var(--ok-fg);
+}
+
+.pill-drawn {
+  border-color: var(--accent-500);
+  background: var(--warn-100);
+  color: var(--warn-fg);
+}
+
+.step-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+
+/* Compact inline action, e.g. the dismiss button inside a notice or error panel. */
+.btn-sm {
+  flex: none;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.8rem;
+  color: inherit;
+  border-color: currentColor;
+}
+
+.empty-icon {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  font-size: 1.75rem;
+}
+
+.page-intro .badge {
+  margin-bottom: var(--space-3);
+}
+
+/* Live-region wrapper that only takes space while it holds a message. */
+.msg-region:not(:empty) {
+  margin-bottom: var(--space-4);
+}
+
+.msg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: 0;
+}
+
+/* Initial-letter avatar; surface-coloured text stays readable in both themes
+   (brand-600 is a light indigo in dark mode). */
+.avatar-fallback {
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: var(--brand-600);
+  color: var(--surface);
+}
+
+.empty-action {
+  margin-top: var(--space-3);
 }
 
 .page-intro {
