@@ -110,7 +110,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           </a>
         </div>
         @if (brandingSaved()) {
-          <p class="notice">Branding settings saved and applied live.</p>
+          <p class="notice" role="status">Branding settings saved and applied live.</p>
         }
         <p class="meta-hint">
           Synced {{ ecosystem.websites().length }} ecosystem app(s) and {{ ecosystem.footerChannels().length }} footer channel(s) from Central Config.
@@ -155,29 +155,30 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           </button>
         </div>
         @if (localizationSaved()) {
-          <p class="notice">Localization policy saved directly to MongoDB and applied live.</p>
+          <p class="notice" role="status">Localization policy saved directly to MongoDB and applied live.</p>
         }
       </section>
 
       <section class="card">
         <h2>Locations (cities)</h2>
         <div class="row add-row">
-          <input [(ngModel)]="newCity" name="newCity" placeholder="City" />
-          <input [(ngModel)]="newState" name="newState" placeholder="State" />
-          <input [(ngModel)]="newDistrict" name="newDistrict" placeholder="District (optional)" />
-          <input [(ngModel)]="newVillage" name="newVillage" placeholder="Village/town (optional)" />
+          <input [(ngModel)]="newCity" name="newCity" placeholder="City" aria-label="City" />
+          <input [(ngModel)]="newState" name="newState" placeholder="State" aria-label="State" />
+          <input [(ngModel)]="newDistrict" name="newDistrict" placeholder="District (optional)" aria-label="District (optional)" />
+          <input [(ngModel)]="newVillage" name="newVillage" placeholder="Village/town (optional)" aria-label="Village or town (optional)" />
           <button type="button" class="btn btn-primary" (click)="addLocation()" [disabled]="addingLocation()">
             @if (addingLocation()) { <span class="btn-spin" aria-hidden="true"></span>Adding… } @else { Add }
           </button>
         </div>
         @if (locationError()) {
-          <p class="error-text">{{ locationError() }}</p>
+          <p class="error-text" role="alert">{{ locationError() }}</p>
         }
         @if (loadingLocations()) {
           <app-loading-state variant="rows" [count]="3" label="Loading locations…" />
         } @else {
+          <div class="table-wrap" role="region" aria-label="Locations" tabindex="0">
           <table>
-            <thead><tr><th>City</th><th>District</th><th>State</th><th>Country</th></tr></thead>
+            <thead><tr><th scope="col">City</th><th scope="col">District</th><th scope="col">State</th><th scope="col">Country</th></tr></thead>
             <tbody>
               @for (l of locations(); track l.id) {
                 <tr>
@@ -187,18 +188,19 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                   <td>{{ l.country }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="4">No locations yet.</td></tr>
+                <tr><td colspan="4" class="empty-cell">No locations yet.</td></tr>
               }
             </tbody>
           </table>
+          </div>
         }
       </section>
 
       <section class="card">
         <h2>Competition categories</h2>
         <div class="row add-row">
-          <input [(ngModel)]="newCategoryName" name="newCategoryName" placeholder="e.g. Cricket (U-14)" />
-          <select [(ngModel)]="newCategoryType" name="newCategoryType">
+          <input [(ngModel)]="newCategoryName" name="newCategoryName" placeholder="e.g. Cricket (U-14)" aria-label="Category name" />
+          <select [(ngModel)]="newCategoryType" name="newCategoryType" aria-label="Category type">
             <option value="Academic">Academic</option>
             <option value="Sports">Sports</option>
           </select>
@@ -207,25 +209,27 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           </button>
         </div>
         @if (categoryError()) {
-          <p class="error-text">{{ categoryError() }}</p>
+          <p class="error-text" role="alert">{{ categoryError() }}</p>
         }
         @if (loadingCategories()) {
           <app-loading-state variant="rows" [count]="3" label="Loading categories…" />
         } @else {
-          <table>
-            <thead><tr><th>Name</th><th>Type</th><th></th></tr></thead>
+          <div class="table-wrap" role="region" aria-label="Competition categories" tabindex="0">
+          <table class="compact">
+            <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
               @for (c of categories(); track c.id) {
                 <tr>
                   <td>{{ c.name }}</td>
                   <td>{{ c.type }}</td>
-                  <td><button type="button" class="btn btn-outline" (click)="deleteCategory(c.id)">Delete</button></td>
+                  <td class="actions"><button type="button" class="btn btn-outline btn-danger" (click)="deleteCategory(c.id)" [attr.aria-label]="'Delete category ' + c.name">Delete</button></td>
                 </tr>
               } @empty {
-                <tr><td colspan="3">No categories yet.</td></tr>
+                <tr><td colspan="3" class="empty-cell">No categories yet.</td></tr>
               }
             </tbody>
           </table>
+          </div>
         }
       </section>
 
@@ -246,7 +250,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           @if (savingPayments()) { <span class="btn-spin" aria-hidden="true"></span>Saving… } @else { Save }
         </button>
         @if (paymentsSaved()) {
-          <p class="notice">Saved — the Contribute page now uses this UPI id.</p>
+          <p class="notice" role="status">Saved — the Contribute page now uses this UPI id.</p>
         }
       </section>
     </div>
@@ -255,8 +259,13 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
     .sections { max-width: 820px; }
     .add-row { flex-wrap: wrap; margin-bottom: var(--space-4); }
     .add-row input, .add-row select { flex: 1; min-width: 140px; }
-    .error-text { color: var(--danger-500); font-weight: 600; margin-bottom: var(--space-4); }
+    .error-text { margin-bottom: var(--space-4); }
     .payment-grid { grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-bottom: var(--space-4); }
+    @media (max-width: 560px) { .payment-grid { grid-template-columns: 1fr; } }
+    .table-wrap > table.compact { min-width: 360px; }
+    .actions { text-align: right; }
+    .empty-cell { text-align: center; color: var(--fg-muted); padding: var(--space-6); }
+    .btn-danger:hover { border-color: var(--danger-500); color: var(--danger-500); }
     .full-span { grid-column: 1 / -1; }
     .checkbox-row { justify-content: flex-end; }
     .checkbox-row label { display: flex; align-items: center; gap: 0.45rem; font-weight: 600; }

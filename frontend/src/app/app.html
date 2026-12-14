@@ -1,4 +1,5 @@
 <app-global-loader />
+<a class="skip-link" href="#main-content" (click)="skipToMain($event)">Skip to main content</a>
 @if (ecosystem.showEcosystemBar() && ecosystem.ecosystemBarSites().length > 0) {
   <nav class="ecosystem-strip" aria-label="Ecosystem Navigation">
     <div class="container eco-row">
@@ -10,8 +11,9 @@
             [attr.target]="site.key === 'pratiyogita' ? null : '_blank'"
             [attr.rel]="site.key === 'pratiyogita' ? null : 'noopener'"
             class="eco-pill"
-            [class.active]="site.key === 'pratiyogita'">
-            <span>{{ site.icon || '🌐' }}</span>
+            [class.active]="site.key === 'pratiyogita'"
+            [attr.aria-current]="site.key === 'pratiyogita' ? 'page' : null">
+            <span aria-hidden="true">{{ site.icon || '🌐' }}</span>
             <span>{{ site.name }}</span>
           </a>
         }
@@ -22,17 +24,17 @@
 
 <header class="site-header">
   <div class="container row header-row">
-    <a routerLink="/" class="brand">
-      <span class="brand-mark">{{ ecosystem.siteName().charAt(0) || 'P' }}</span>
+    <a routerLink="/" class="brand" [attr.aria-label]="ecosystem.siteName()">
+      <span class="brand-mark" aria-hidden="true">{{ ecosystem.siteName().charAt(0) || 'P' }}</span>
       <span class="brand-name">{{ ecosystem.siteName() }}</span>
     </a>
 
-    <nav class="row nav-links">
-      <a routerLink="/competitions" routerLinkActive="active">{{ locale.t('pratiyogita.nav.competitions', 'Competitions') }}</a>
-      <a routerLink="/leaderboard" routerLinkActive="active">{{ locale.t('pratiyogita.nav.leaderboard', 'Leaderboard') }}</a>
-      <a routerLink="/winners" routerLinkActive="active">{{ locale.t('pratiyogita.nav.winners', 'Quiz Winners') }}</a>
-      <a routerLink="/news" routerLinkActive="active">{{ locale.t('pratiyogita.nav.news', 'News') }}</a>
-      <a routerLink="/contribute" routerLinkActive="active">{{ locale.t('pratiyogita.nav.contribute', 'Contribute') }}</a>
+    <nav class="row nav-links" aria-label="Primary">
+      <a routerLink="/competitions" routerLinkActive="active" ariaCurrentWhenActive="page">{{ locale.t('pratiyogita.nav.competitions', 'Competitions') }}</a>
+      <a routerLink="/leaderboard" routerLinkActive="active" ariaCurrentWhenActive="page">{{ locale.t('pratiyogita.nav.leaderboard', 'Leaderboard') }}</a>
+      <a routerLink="/winners" routerLinkActive="active" ariaCurrentWhenActive="page">{{ locale.t('pratiyogita.nav.winners', 'Quiz Winners') }}</a>
+      <a routerLink="/news" routerLinkActive="active" ariaCurrentWhenActive="page">{{ locale.t('pratiyogita.nav.news', 'News') }}</a>
+      <a routerLink="/contribute" routerLinkActive="active" ariaCurrentWhenActive="page">{{ locale.t('pratiyogita.nav.contribute', 'Contribute') }}</a>
     </nav>
 
     <div class="row header-actions">
@@ -43,6 +45,8 @@
                     class="btn btn-outline lang-btn"
                     [class.btn-primary]="locale.language() === lang.code"
                     [disabled]="!locale.canSwitch()"
+                    [attr.aria-pressed]="locale.language() === lang.code"
+                    [attr.title]="lang.label"
                     (click)="locale.set(lang.code)">
               {{ lang.shortLabel }}
             </button>
@@ -51,10 +55,10 @@
       }
       @if (auth.isAuthenticated()) {
         @if (auth.hasRole('Admin')) {
-          <a routerLink="/admin/data" class="btn btn-outline">{{ locale.t('pratiyogita.nav.manageData', 'Manage data') }}</a>
+          <a routerLink="/admin/data" routerLinkActive="is-current" ariaCurrentWhenActive="page" class="btn btn-outline">{{ locale.t('pratiyogita.nav.manageData', 'Manage data') }}</a>
         }
-        <a routerLink="/register-school" class="btn btn-outline">{{ locale.t('pratiyogita.nav.registerSchool', 'Register school') }}</a>
-        <a routerLink="/settings" class="icon-btn" [title]="locale.t('pratiyogita.nav.settings', 'Settings')" [attr.aria-label]="locale.t('pratiyogita.nav.settings', 'Settings')">⚙️</a>
+        <a routerLink="/register-school" routerLinkActive="is-current" ariaCurrentWhenActive="page" class="btn btn-outline">{{ locale.t('pratiyogita.nav.registerSchool', 'Register school') }}</a>
+        <a routerLink="/settings" routerLinkActive="is-current" ariaCurrentWhenActive="page" class="icon-btn" [title]="locale.t('pratiyogita.nav.settings', 'Settings')" [attr.aria-label]="locale.t('pratiyogita.nav.settings', 'Settings')"><span aria-hidden="true">⚙️</span></a>
         <button type="button" class="btn btn-outline" (click)="logout()">Sign out</button>
       } @else {
         <button type="button" class="btn btn-primary" (click)="login()">Sign in</button>
@@ -63,7 +67,7 @@
   </div>
 </header>
 
-<main class="container page">
+<main id="main-content" class="container page" tabindex="-1">
   <router-outlet />
   <app-ad-slot placement="footer" />
 </main>
@@ -75,7 +79,7 @@
       <span>&middot; {{ ecosystem.copyrightNotice() || ('© ' + year + ' ' + ecosystem.creatorName()) }}</span>
     </div>
 
-    <div class="footer-links">
+    <nav class="footer-links" aria-label="Footer">
       <a routerLink="/contribute">Support platform</a>
       @for (site of ecosystem.footerSites(); track site.key) {
         @if (site.key !== 'pratiyogita') {
@@ -83,8 +87,8 @@
         }
       }
       @for (ch of ecosystem.footerChannels(); track ch.id || ch.key) {
-        <a [href]="ch.url" target="_blank" rel="noopener">📺 {{ ch.handle || ch.name }}</a>
+        <a [href]="ch.url" target="_blank" rel="noopener"><span aria-hidden="true">📺</span> {{ ch.handle || ch.name }}</a>
       }
-    </div>
+    </nav>
   </div>
 </footer>

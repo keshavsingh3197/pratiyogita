@@ -8,16 +8,16 @@ import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
   selector: 'app-home',
   imports: [RouterLink, AdSlotComponent],
   template: `
-    <section class="hero">
+    <section class="hero" aria-labelledby="hero-title">
       <span class="badge">{{ ecosystem.heroBadge() }}</span>
-      <h1>{{ ecosystem.heroTitle() }}</h1>
+      <h1 id="hero-title">{{ ecosystem.heroTitle() }}</h1>
       <p class="hero-subtitle">
         {{ ecosystem.heroSubtitle() }}
       </p>
       <div class="row cta-row">
         <a routerLink="/competitions" class="btn btn-primary">{{ locale.t('pratiyogita.home.exploreCompetitions', 'Browse competitions') }}</a>
         <a routerLink="/leaderboard" class="btn btn-outline">{{ locale.t('pratiyogita.home.viewLeaderboard', 'See toppers') }}</a>
-        <a routerLink="/winners" class="btn btn-outline">🏆 {{ locale.t('pratiyogita.home.viewWinners', 'Live Quiz Winners') }}</a>
+        <a routerLink="/winners" class="btn btn-outline"><span aria-hidden="true">🏆</span> {{ locale.t('pratiyogita.home.viewWinners', 'Live Quiz Winners') }}</a>
       </div>
 
       @if (ecosystem.footerChannels().length > 0) {
@@ -25,27 +25,31 @@ import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
           <span class="comm-label">{{ locale.t('pratiyogita.home.updatesHighlights', 'Updates & Highlights:') }}</span>
           @for (ch of ecosystem.footerChannels(); track ch.id || ch.key) {
             <a [href]="ch.url" target="_blank" rel="noopener" class="comm-pill">
-              📺 {{ ch.name }}
+              <span aria-hidden="true">📺</span> {{ ch.name }}
             </a>
           }
         </div>
       }
     </section>
 
-    <section class="grid grid-cards">
+    <section class="grid grid-cards quick-links" aria-label="Explore">
       <a routerLink="/competitions" class="card card-hover link-card">
+        <span class="link-icon" aria-hidden="true">🎯</span>
         <h3>{{ locale.t('pratiyogita.home.card.compTitle', 'Competitions & Tournaments') }}</h3>
         <p>{{ locale.t('pratiyogita.home.card.compDesc', 'Academic olympiads and sports tournaments — schedules and registration.') }}</p>
       </a>
       <a routerLink="/leaderboard" class="card card-hover link-card">
+        <span class="link-icon" aria-hidden="true">🥇</span>
         <h3>{{ locale.t('pratiyogita.home.card.lbTitle', 'Toppers & Contributors') }}</h3>
         <p>{{ locale.t('pratiyogita.home.card.lbDesc', "Rankings by school, city and category — plus who's supporting the platform.") }}</p>
       </a>
       <a routerLink="/news" class="card card-hover link-card">
+        <span class="link-icon" aria-hidden="true">📰</span>
         <h3>{{ locale.t('pratiyogita.home.card.newsTitle', 'Latest news') }}</h3>
         <p>{{ locale.t('pratiyogita.home.card.newsDesc', 'Results announcements, deadlines and upcoming events.') }}</p>
       </a>
       <a routerLink="/contribute" class="card card-hover link-card">
+        <span class="link-icon" aria-hidden="true">💝</span>
         <h3>{{ locale.t('pratiyogita.home.card.contribTitle', 'Contribute') }}</h3>
         <p>{{ locale.t('pratiyogita.home.card.contribDesc', 'Support via UPI — Google Pay, PhonePe, Paytm and more.') }}</p>
       </a>
@@ -63,6 +67,16 @@ import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
     .hero .badge { margin-bottom: var(--space-4); }
     .hero-subtitle { font-size: 1.05rem; }
     .hero .cta-row { justify-content: center; flex-wrap: wrap; }
+    .hero h1 {
+      background: linear-gradient(120deg, var(--fg) 30%, var(--brand-600));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    @media (max-width: 480px) {
+      .hero { padding-top: var(--space-4); }
+      .hero .cta-row .btn { flex: 1 1 100%; }
+    }
     .community-strip {
       margin-top: var(--space-5);
       display: flex;
@@ -81,9 +95,18 @@ import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
       background: var(--surface);
       color: var(--fg);
     }
-    .link-card { color: inherit; display: block; transition: transform 0.15s ease; }
-    .link-card:hover { text-decoration: none; transform: translateY(-2px); }
-    .link-card h3 { color: var(--brand-600); }
+    .link-card { color: inherit; display: flex; flex-direction: column; gap: var(--space-2); }
+    .link-icon {
+      display: inline-grid;
+      place-items: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: var(--radius);
+      background: var(--brand-50);
+      font-size: 1.25rem;
+    }
+    .link-card:hover { text-decoration: none; }
+    .link-card h3 { margin: 0; color: var(--brand-600); }
     .link-card p { margin-bottom: 0; }
   `,
 })

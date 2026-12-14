@@ -12,10 +12,12 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
   selector: 'app-contribute',
   imports: [FormsModule, RouterLink, LoadingStateComponent],
   template: `
-    <h1>{{ locale.t('pratiyogita.contribute.title', 'Contribute') }}</h1>
-    <p>
-      {{ locale.t('pratiyogita.contribute.subtitle', 'Pay any amount via Google Pay, PhonePe, Paytm or any UPI app, then paste the reference number below so we can record and verify your contribution.') }}
-    </p>
+    <header class="page-intro">
+      <h1>{{ locale.t('pratiyogita.contribute.title', 'Contribute') }}</h1>
+      <p>
+        {{ locale.t('pratiyogita.contribute.subtitle', 'Pay any amount via Google Pay, PhonePe, Paytm or any UPI app, then paste the reference number below so we can record and verify your contribution.') }}
+      </p>
+    </header>
 
     <div class="grid contribute-grid">
       @if (!upiChecked()) {
@@ -34,8 +36,8 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
             <p class="vpa">{{ u.vpa }}</p>
             <a [href]="u.link" class="btn btn-accent">Open in a UPI app</a>
 
-            <p class="security-note">
-              ⚠️ Only trust the UPI ID shown above (fetched live from our server, never editable on
+            <p class="security-note" role="note">
+              <span aria-hidden="true">⚠️</span> Only trust the UPI ID shown above (fetched live from our server, never editable on
               this page). Never pay a QR code or link received by email/message claiming to be us —
               verify it matches <strong>{{ u.vpa }}</strong> first.
             </p>
@@ -74,23 +76,32 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
         }
       }
 
-      <form class="card" (submit)="submit(); $event.preventDefault()">
+      <form class="card" novalidate (submit)="submit(); $event.preventDefault()">
+        <h2 class="form-title">Record your contribution</h2>
         <div class="field">
-          <label for="amount">Amount (₹)</label>
-          <input id="amount" type="number" [(ngModel)]="amount" name="amount" required min="1" />
+          <label for="amount">Amount (₹)<span class="req" aria-hidden="true">*</span></label>
+          <input id="amount" type="number" [(ngModel)]="amount" name="amount" required min="1" inputmode="decimal"
+                 [attr.aria-invalid]="attempted() && !amountValid()" />
+          @if (attempted() && !amountValid()) {
+            <span class="field-error">Enter an amount of at least ₹1.</span>
+          }
         </div>
         <div class="field">
           <label for="name">Name</label>
-          <input id="name" [(ngModel)]="name" name="name" [disabled]="anonymous" />
+          <input id="name" [(ngModel)]="name" name="name" [disabled]="anonymous" autocomplete="name" maxlength="120" />
         </div>
         <div class="field">
           <label for="email">Email</label>
-          <input id="email" type="email" [(ngModel)]="email" name="email" />
+          <input id="email" type="email" [(ngModel)]="email" name="email" autocomplete="email" inputmode="email" maxlength="254" />
         </div>
         <div class="field">
-          <label for="ref">UPI reference no.</label>
-          <input id="ref" [(ngModel)]="transactionRef" name="transactionRef" required />
-          <small>Shown in your UPI app right after paying.</small>
+          <label for="ref">UPI reference no.<span class="req" aria-hidden="true">*</span></label>
+          <input id="ref" [(ngModel)]="transactionRef" name="transactionRef" required maxlength="64" autocomplete="off"
+                 aria-describedby="ref-hint" [attr.aria-invalid]="attempted() && !transactionRef.trim()" />
+          <small id="ref-hint">Shown in your UPI app right after paying.</small>
+          @if (attempted() && !transactionRef.trim()) {
+            <span class="field-error">Paste the UPI reference number so we can verify the payment.</span>
+          }
         </div>
         <label class="row anon-check">
           <input type="checkbox" [(ngModel)]="anonymous" name="anonymous" /> Contribute anonymously
@@ -99,9 +110,14 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           @if (submitting()) { <span class="btn-spin" aria-hidden="true"></span>Submitting… } @else { Submit }
         </button>
 
-        @if (submitted()) {
-          <p class="notice">Thanks! Your contribution is recorded and pending verification.</p>
-        }
+        <div aria-live="polite">
+          @if (submitted()) {
+            <p class="notice" role="status">Thanks! Your contribution is recorded and pending verification.</p>
+          }
+          @if (submitError()) {
+            <p class="error-text" role="alert">{{ submitError() }}</p>
+          }
+        </div>
       </form>
     </div>
   `,
@@ -116,6 +132,8 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
     .admin-hint { font-size: 0.8rem; margin-top: var(--space-4); margin-bottom: 0; }
     .anon-check { font-weight: 500; color: var(--fg-muted); margin-bottom: var(--space-4); }
     .anon-check input { width: auto; }
+    .form-title { font-size: 1.1rem; margin-bottom: var(--space-4); }
+    .error-text { margin-top: var(--space-4); margin-bottom: 0; }
   `,
 })
 export class ContributeComponent {
@@ -129,6 +147,9 @@ export class ContributeComponent {
   protected readonly qrDataUrl = signal<string | null>(null);
   protected readonly submitted = signal(false);
   protected readonly submitting = signal(false);
+  protected readonly submitError = signal<string | null>(null);
+  /** Set after the first submit so validation hints don't nag before the user has tried. */
+  protected readonly attempted = signal(false);
   protected readonly savingConfig = signal(false);
   protected readonly showConfigureForm = signal(false);
 
@@ -180,20 +201,30 @@ export class ContributeComponent {
       });
   }
 
+  protected amountValid(): boolean {
+    return !!this.amount && this.amount >= 1;
+  }
+
   submit(): void {
-    if (!this.amount || this.amount <= 0 || this.submitting()) return;
+    this.attempted.set(true);
+    const amount = this.amount;
+    if (!amount || amount < 1 || !this.transactionRef.trim() || this.submitting()) return;
     this.submitted.set(false);
+    this.submitError.set(null);
     this.submitting.set(true);
     this.contributionsApi
       .submit({
         contributorName: this.name || 'Anonymous',
         email: this.email || undefined,
-        amount: this.amount,
+        amount,
         method: 'Upi',
         transactionRef: this.transactionRef,
         isAnonymous: this.anonymous,
       })
       .pipe(finalize(() => this.submitting.set(false)))
-      .subscribe(() => this.submitted.set(true));
+      .subscribe({
+        next: () => this.submitted.set(true),
+        error: () => this.submitError.set('Could not record your contribution right now — please try again.'),
+      });
   }
 }

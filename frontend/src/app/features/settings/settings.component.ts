@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
@@ -11,7 +12,7 @@ import { School, StudentProfile } from '../../core/models/domain.models';
 
 @Component({
   selector: 'app-settings',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <h1>{{ locale.t('pratiyogita.settings.title', 'Settings') }}</h1>
 
@@ -34,25 +35,34 @@ import { School, StudentProfile } from '../../core/models/domain.models';
         <p>School, class and contact details used for competition registrations and results.</p>
         <div class="grid profile-grid">
           <div class="field">
-            <label for="school">School</label>
-            <select id="school" [(ngModel)]="schoolId" name="school">
+            <label for="school">School<span class="req" aria-hidden="true">*</span></label>
+            <select id="school" [(ngModel)]="schoolId" name="school" required
+                    [attr.aria-invalid]="attempted() && !schoolId">
               <option value="" disabled>Select your school</option>
               @for (s of schools(); track s.id) {
                 <option [value]="s.id">{{ s.name }}</option>
               }
             </select>
+            @if (attempted() && !schoolId) {
+              <span class="field-error">Choose your school.</span>
+            }
+            <small>Don't see your school? <a routerLink="/register-school">Register it</a> for admin approval.</small>
           </div>
           <div class="field">
-            <label for="firstName">First name</label>
-            <input id="firstName" [(ngModel)]="firstName" name="firstName" />
+            <label for="firstName">First name<span class="req" aria-hidden="true">*</span></label>
+            <input id="firstName" [(ngModel)]="firstName" name="firstName" required autocomplete="given-name"
+                   [attr.aria-invalid]="attempted() && !firstName" />
+            @if (attempted() && !firstName) {
+              <span class="field-error">Enter your first name.</span>
+            }
           </div>
           <div class="field">
             <label for="lastName">Last name</label>
-            <input id="lastName" [(ngModel)]="lastName" name="lastName" />
+            <input id="lastName" [(ngModel)]="lastName" name="lastName" autocomplete="family-name" />
           </div>
           <div class="field">
             <label for="classGrade">Class</label>
-            <input id="classGrade" [(ngModel)]="classGrade" name="classGrade" placeholder="e.g. 10" />
+            <input id="classGrade" [(ngModel)]="classGrade" name="classGrade" placeholder="e.g. 10" inputmode="numeric" />
           </div>
           <div class="field">
             <label for="dob">Date of birth</label>
@@ -60,27 +70,34 @@ import { School, StudentProfile } from '../../core/models/domain.models';
           </div>
           <div class="field">
             <label for="phone">Phone</label>
-            <input id="phone" [(ngModel)]="phone" name="phone" />
+            <input id="phone" type="tel" [(ngModel)]="phone" name="phone" autocomplete="tel" inputmode="tel" />
           </div>
         </div>
         <button type="button" class="btn btn-primary" (click)="saveProfile()" [disabled]="savingProfile()">
           @if (savingProfile()) { <span class="btn-spin" aria-hidden="true"></span>Saving… } @else { Save profile }
         </button>
-        @if (saved()) {
-          <p class="notice">Saved.</p>
-        }
+        <div aria-live="polite">
+          @if (saved()) {
+            <p class="notice" role="status">Saved.</p>
+          }
+          @if (saveError()) {
+            <p class="error-text" role="alert">{{ saveError() }}</p>
+          }
+        </div>
       </section>
 
       <section class="card">
         <h2>{{ locale.t('pratiyogita.settings.appearance', 'Appearance') }}</h2>
-        <div class="row">
+        <div class="row" role="group" [attr.aria-label]="locale.t('pratiyogita.settings.appearance', 'Appearance')">
           <button type="button" class="btn" [class.btn-primary]="theme.theme() === 'light'"
-                  [class.btn-outline]="theme.theme() !== 'light'" (click)="theme.set('light')">
-            Light
+                  [class.btn-outline]="theme.theme() !== 'light'" [attr.aria-pressed]="theme.theme() === 'light'"
+                  (click)="theme.set('light')">
+            <span aria-hidden="true">☀️</span> Light
           </button>
           <button type="button" class="btn" [class.btn-primary]="theme.theme() === 'dark'"
-                  [class.btn-outline]="theme.theme() !== 'dark'" (click)="theme.set('dark')">
-            Dark
+                  [class.btn-outline]="theme.theme() !== 'dark'" [attr.aria-pressed]="theme.theme() === 'dark'"
+                  (click)="theme.set('dark')">
+            <span aria-hidden="true">🌙</span> Dark
           </button>
         </div>
       </section>
@@ -88,7 +105,8 @@ import { School, StudentProfile } from '../../core/models/domain.models';
       <section class="card">
         <h2>{{ locale.t('pratiyogita.settings.language', 'Language') }}</h2>
         <div class="field lang-field">
-          <select [ngModel]="locale.language()" name="language" (ngModelChange)="locale.set($event)"
+          <label for="language" class="sr-only">{{ locale.t('pratiyogita.settings.language', 'Language') }}</label>
+          <select id="language" [ngModel]="locale.language()" name="language" (ngModelChange)="locale.set($event)"
                   [disabled]="!locale.canSwitch()">
             @for (l of locale.availableLanguages(); track l.code) {
               <option [value]="l.code">{{ l.label }}</option>
@@ -112,6 +130,8 @@ import { School, StudentProfile } from '../../core/models/domain.models';
     .profile-grid { grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-bottom: var(--space-4); }
     @media (max-width: 560px) { .profile-grid { grid-template-columns: 1fr; } }
     .lang-field select { max-width: 260px; }
+    .error-text { margin-top: var(--space-4); margin-bottom: 0; }
+    .details-grid dd { overflow-wrap: anywhere; }
   `,
 })
 export class SettingsComponent {
@@ -126,6 +146,9 @@ export class SettingsComponent {
   protected readonly schools = signal<School[]>([]);
   protected readonly saved = signal(false);
   protected readonly savingProfile = signal(false);
+  protected readonly saveError = signal<string | null>(null);
+  /** Set after the first save attempt so required-field hints only appear once they're useful. */
+  protected readonly attempted = signal(false);
   protected selectedLanguage = this.locale.language();
 
   protected schoolId = '';
@@ -151,8 +174,10 @@ export class SettingsComponent {
   }
 
   saveProfile(): void {
+    this.attempted.set(true);
     if (!this.schoolId || !this.firstName || this.savingProfile()) return;
     this.saved.set(false);
+    this.saveError.set(null);
     this.savingProfile.set(true);
     this.profileApi
       .upsertMine({
@@ -164,6 +189,9 @@ export class SettingsComponent {
         phone: this.phone || undefined,
       })
       .pipe(finalize(() => this.savingProfile.set(false)))
-      .subscribe(() => this.saved.set(true));
+      .subscribe({
+        next: () => this.saved.set(true),
+        error: () => this.saveError.set('Could not save your profile right now — please try again.'),
+      });
   }
 }

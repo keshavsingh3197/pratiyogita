@@ -288,8 +288,8 @@ interface StoredProof {
     .winner-card { display: grid; gap: 0.75rem; align-content: start; }
     .wc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
     .wc-meta { display: grid; gap: 0.2rem; font-size: 0.82rem; }
-    .alert-err { padding: 0.75rem; border-radius: var(--radius); background: var(--danger-100); color: var(--danger-500); margin-bottom: var(--space-4); }
-    .alert-ok { padding: 0.75rem; border-radius: var(--radius); background: var(--ok-100); color: var(--ok-500); margin-bottom: var(--space-4); }
+    .alert-err { padding: 0.75rem; border-radius: var(--radius); background: var(--danger-100); color: var(--danger-fg); font-weight: 600; margin-bottom: var(--space-4); }
+    .alert-ok { padding: 0.75rem; border-radius: var(--radius); background: var(--ok-100); color: var(--ok-fg); font-weight: 600; margin-bottom: var(--space-4); }
     .empty-state { text-align: center; padding: var(--space-6); color: var(--fg-muted); }
     .muted { color: var(--fg-muted); }
   `],
