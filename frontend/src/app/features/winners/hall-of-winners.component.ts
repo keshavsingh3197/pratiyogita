@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,6 +15,12 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
 
 const VERIFY_SESSION_KEY = 'pratiyogita.yt.verify.proof';
 
+/** A message stored as a translation key (+ params) so it re-renders when the language changes. */
+interface UiMessage {
+  key: string;
+  params?: Record<string, string>;
+}
+
 interface StoredProof {
   channel: VerifiedYouTubeChannel;
   verificationToken: string;
@@ -25,36 +30,36 @@ interface StoredProof {
 @Component({
   selector: 'app-hall-of-winners',
   standalone: true,
-  imports: [FormsModule, DatePipe, AdSlotComponent, LoadingStateComponent],
+  imports: [FormsModule, AdSlotComponent, LoadingStateComponent],
   template: `
     <header class="page-intro">
-      <span class="badge"><span aria-hidden="true">🏆</span>&nbsp;{{ locale.t('pratiyogita.nav.winners', 'Quiz Winners') }}</span>
-      <h1>{{ locale.t('pratiyogita.winners.title', 'Hall of Winners — Live Stream Quiz') }}</h1>
-      <p>{{ locale.t('pratiyogita.winners.subtitle', 'Verified viewers who answered live stream questions correctly and won via random selection.') }}</p>
+      <span class="badge"><span aria-hidden="true">🏆</span>&nbsp;{{ locale.t('pratiyogita.nav.winners') }}</span>
+      <h1>{{ locale.t('pratiyogita.winners.title') }}</h1>
+      <p>{{ locale.t('pratiyogita.winners.subtitle') }}</p>
     </header>
 
     <!-- Zero-Log Privacy Guarantee Banner -->
     <aside class="card privacy-banner" aria-labelledby="privacy-title">
-      <strong id="privacy-title"><span aria-hidden="true">🛡️</span> Zero-Log Verification</strong>
-      <p>{{ locale.t('pratiyogita.winners.privacyNote', 'Channel Verification Privacy: YouTube Sign-In reads your public channel name only in memory and NEVER logs or stores OAuth tokens or private data.') }}</p>
+      <strong id="privacy-title"><span aria-hidden="true">🛡️</span> {{ locale.t('pratiyogita.winners.privacyTitle') }}</strong>
+      <p>{{ locale.t('pratiyogita.winners.privacyNote') }}</p>
     </aside>
 
     <!-- Always-present live regions so screen readers announce messages as they appear. -->
     <div class="msg-region" role="alert">
       @if (error(); as err) {
         <div class="error-text msg-row">
-          <span>{{ err }}</span>
+          <span>{{ msgText(err) }}</span>
           <button type="button" class="btn btn-outline btn-sm" (click)="error.set(null)"
-                  [attr.aria-label]="locale.t('pratiyogita.common.dismiss', 'Dismiss')">✕</button>
+                  [attr.aria-label]="locale.t('pratiyogita.common.dismiss')">✕</button>
         </div>
       }
     </div>
     <div class="msg-region" role="status">
       @if (notice(); as msg) {
         <div class="notice msg-row">
-          <span>{{ msg }}</span>
+          <span>{{ msgText(msg) }}</span>
           <button type="button" class="btn btn-outline btn-sm" (click)="notice.set(null)"
-                  [attr.aria-label]="locale.t('pratiyogita.common.dismiss', 'Dismiss')">✕</button>
+                  [attr.aria-label]="locale.t('pratiyogita.common.dismiss')">✕</button>
         </div>
       }
     </div>
@@ -63,42 +68,38 @@ interface StoredProof {
     <section class="card active-quiz-card" aria-labelledby="active-quiz-title" [attr.aria-busy]="loadingActive()">
       <div class="quiz-top-row">
         <div>
-          <h2 id="active-quiz-title"><span aria-hidden="true">📺</span> {{ locale.t('pratiyogita.winners.activeQuiz', 'Active Live Quiz') }}</h2>
+          <h2 id="active-quiz-title"><span aria-hidden="true">📺</span> {{ locale.t('pratiyogita.winners.activeQuiz') }}</h2>
           @if (activeQuiz(); as q) {
             <span class="muted">{{ q.streamTitle }} · {{ q.streamChannelHandle }}</span>
           }
         </div>
         <button type="button" class="btn btn-outline" (click)="loadActiveQuiz()" [disabled]="loadingActive()">
-          <span aria-hidden="true">↻</span> {{ isHindi() ? 'रीफ़्रेश' : 'Refresh' }}
+          <span aria-hidden="true">↻</span> {{ locale.t('pratiyogita.common.refresh') }}
         </button>
       </div>
 
       @if (loadingActive()) {
-        <app-loading-state variant="rows" [count]="2" [label]="isHindi() ? 'लाइव क्विज़ लोड हो रहा है...' : 'Checking live stream quiz…'" />
+        <app-loading-state variant="rows" [count]="2" [label]="locale.t('pratiyogita.winners.loadingActive')" />
       } @else if (activeError()) {
-        <app-loading-state [error]="activeError()" (retry)="loadActiveQuiz()" />
+        <app-loading-state [error]="activeError() ? locale.t(activeError()!) : null" (retry)="loadActiveQuiz()" />
       } @else if (activeQuiz(); as q) {
         <div class="quiz-body">
           <div class="quiz-badges">
             <span class="pill" [class.pill-live]="q.status === 'Open'" [class.pill-drawn]="q.status === 'Drawn'">
-              {{ q.status === 'Open' ? (isHindi() ? '🟢 लाइव — उत्तर खुले हैं' : '🟢 OPEN FOR ANSWERS') : (q.status === 'Drawn' ? (isHindi() ? '🏆 विजेता घोषित' : '🏆 WINNER DRAWN') : '⏳ CLOSED') }}
+              <span aria-hidden="true">{{ q.status === 'Open' ? '🟢' : (q.status === 'Drawn' ? '🏆' : '⏳') }}</span>
+              {{ q.status === 'Open' ? locale.t('pratiyogita.winners.statusOpen') : (q.status === 'Drawn' ? locale.t('pratiyogita.winners.statusDrawn') : locale.t('pratiyogita.winners.statusClosed')) }}
             </span>
-            <span class="pill"><span aria-hidden="true">👥</span> {{ q.totalEntrants }} {{ isHindi() ? 'सत्यापित प्रतिभागी' : 'verified entrants' }}</span>
+            <span class="pill"><span aria-hidden="true">👥</span> {{ locale.tf('pratiyogita.winners.entrants', { count: locale.formatNumber(q.totalEntrants) }) }}</span>
             <span class="pill"><span aria-hidden="true">🏅</span> {{ q.prizeTitle }}</span>
           </div>
 
           <h3 class="quiz-question" id="quiz-question">
             {{ isHindi() && q.questionHi ? q.questionHi : q.question }}
           </h3>
-          @if (isHindi() && q.questionHi && q.question && q.questionHi !== q.question) {
-            <p class="muted alt-lang">{{ q.question }}</p>
-          } @else if (!isHindi() && q.questionHi) {
-            <p class="muted alt-lang" lang="hi">{{ q.questionHi }}</p>
-          }
 
           @if (q.winner; as w) {
             <div class="winner-spotlight">
-              <div class="ws-head"><span aria-hidden="true">🎉</span> {{ isHindi() ? 'लाइव स्ट्रीम विजेता' : 'LIVE WINNER REVEAL' }}</div>
+              <div class="ws-head"><span aria-hidden="true">🎉</span> {{ locale.t('pratiyogita.winners.liveWinner') }}</div>
               <div class="ws-row">
                 @if (w.winnerThumbnailUrl) {
                   <img [src]="w.winnerThumbnailUrl" alt="" class="winner-avatar" width="56" height="56" />
@@ -110,7 +111,7 @@ interface StoredProof {
                   @if (w.winnerChannelHandle) { <div class="muted">{{ w.winnerChannelHandle }}</div> }
                   <div class="muted small">
                     {{ w.prizeTitle }} · {{ w.drawAlgorithm }} ·
-                    <time [attr.datetime]="w.selectedAtUtc">{{ w.selectedAtUtc | date: 'medium' }}</time>
+                    <time [attr.datetime]="w.selectedAtUtc">{{ locale.formatDate(w.selectedAtUtc, 'medium') }}</time>
                   </div>
                 </div>
               </div>
@@ -119,46 +120,46 @@ interface StoredProof {
 
           <!-- Step 1: Zero-Log Verify -->
           <div class="verify-box">
-            <span class="step-label">{{ locale.t('pratiyogita.winners.step1', 'Step 1 · Verify your channel') }}</span>
+            <span class="step-label">{{ locale.t('pratiyogita.winners.step1') }}</span>
             @if (verifiedChannel(); as ch) {
               <div class="verified-channel">
                 @if (ch.thumbnailUrl) {
                   <img [src]="ch.thumbnailUrl" alt="" class="mini-avatar" width="42" height="42" />
                 }
                 <div>
-                  <strong><span aria-hidden="true">✅</span> {{ isHindi() ? 'सत्यापित चैनल:' : 'Verified Channel:' }} {{ ch.channelTitle }}</strong>
+                  <strong><span aria-hidden="true">✅</span> {{ locale.t('pratiyogita.winners.verifiedChannel') }} {{ ch.channelTitle }}</strong>
                   <div class="muted small">
-                    {{ ch.channelHandle || ch.channelId }} · {{ isHindi() ? 'अस्थायी मेमोरी प्रमाण सक्रिय' : 'Temporary in-session proof active' }}
+                    {{ ch.channelHandle || ch.channelId }} · {{ locale.t('pratiyogita.winners.proofActive') }}
                   </div>
                 </div>
                 <button type="button" class="btn btn-outline push-end" (click)="clearVerified()">
-                  {{ isHindi() ? 'चैनल बदलें' : 'Switch Channel' }}
+                  {{ locale.t('pratiyogita.winners.switchChannel') }}
                 </button>
               </div>
             } @else {
               <div class="verify-cta">
-                <span>{{ isHindi() ? 'उत्तर सबमिट करने के लिए अपना यूट्यूब चैनल सत्यापित करें (कोई टोकन सेव नहीं होता):' : 'Verify your public YouTube channel to enter the draw (zero tokens logged or stored):' }}</span>
+                <span>{{ locale.t('pratiyogita.winners.verifyPrompt') }}</span>
                 <button type="button" class="btn btn-primary" (click)="startYouTubeVerify()"
                         [disabled]="verifying() || !youTubeVerifyConfigured()"
                         [attr.aria-busy]="verifying()">
                   @if (verifying()) {
                     <span class="btn-spin" aria-hidden="true"></span>
-                    {{ isHindi() ? 'सत्यापन जारी...' : 'Connecting…' }}
+                    {{ locale.t('pratiyogita.winners.connecting') }}
                   } @else {
-                    <span aria-hidden="true">▶</span> {{ locale.t('pratiyogita.winners.signInYouTube', 'Verify with YouTube Channel (Zero-Log)') }}
+                    <span aria-hidden="true">▶</span> {{ locale.t('pratiyogita.winners.signInYouTube') }}
                   }
                 </button>
               </div>
               @if (!youTubeVerifyConfigured()) {
                 <p class="muted small verify-note">
-                  {{ isHindi() ? 'नोट: Google OAuth क्रेडेंशियल अभी कॉन्फ़िगर हो रहे हैं — आप अभी भी YouTube Live Chat में !ans A/B/C/D लिखकर भाग ले सकते हैं।' : 'Google OAuth web verification is not enabled on this server yet — viewers can reply in YouTube Live Chat with !ans A/B/C/D.' }}
+                  {{ locale.t('pratiyogita.winners.oauthNotConfigured') }}
                 </p>
               }
             }
           </div>
 
           <!-- Step 2: Select Option & Submit -->
-          <span class="step-label">{{ locale.t('pratiyogita.winners.step2', 'Step 2 · Choose your answer') }}</span>
+          <span class="step-label">{{ locale.t('pratiyogita.winners.step2') }}</span>
           <div class="options-grid" role="radiogroup" aria-labelledby="quiz-question"
                [attr.aria-disabled]="q.status !== 'Open' ? true : null">
             @for (opt of q.options; track opt.key; let i = $index) {
@@ -175,14 +176,11 @@ interface StoredProof {
                 <span class="opt-key" aria-hidden="true">{{ opt.key }}</span>
                 <span class="opt-label">
                   <strong>{{ isHindi() && opt.textHi ? opt.textHi : opt.text }}</strong>
-                  @if (isHindi() && opt.textHi && opt.text && opt.textHi !== opt.text) {
-                    <small>{{ opt.text }}</small>
-                  }
                 </span>
                 @if (q.revealedCorrectOptionKey === opt.key) {
                   <span class="correct-tag">
                     <span aria-hidden="true">✓</span>
-                    {{ locale.t('pratiyogita.winners.correctAnswer', 'Correct answer') }}
+                    {{ locale.t('pratiyogita.winners.correctAnswer') }}
                   </span>
                 }
               </button>
@@ -198,9 +196,9 @@ interface StoredProof {
                       [disabled]="submitting() || !verifiedChannel() || !selectedOption()">
                 @if (submitting()) {
                   <span class="btn-spin" aria-hidden="true"></span>
-                  {{ isHindi() ? 'सबमिट हो रहा है...' : 'Submitting…' }}
+                  {{ locale.t('pratiyogita.common.submitting') }}
                 } @else {
-                  {{ locale.t('pratiyogita.winners.submitAnswer', 'Submit Answer') }}
+                  {{ locale.t('pratiyogita.winners.submitAnswer') }}
                 }
               </button>
             </div>
@@ -209,7 +207,7 @@ interface StoredProof {
       } @else {
         <div class="empty-state">
           <span class="empty-icon" aria-hidden="true">📡</span><br />
-          {{ isHindi() ? 'अभी कोई लाइव क्विज़ राउंड सक्रिय नहीं है। अगले लाइव स्ट्रीम के दौरान यहाँ जुड़ें!' : 'No live stream quiz round is open right now. Join during our next live broadcast!' }}
+          {{ locale.t('pratiyogita.winners.noActive') }}
         </div>
       }
     </section>
@@ -219,22 +217,22 @@ interface StoredProof {
     <!-- Past Winners Timeline -->
     <section class="timeline-section" aria-labelledby="history-title" [attr.aria-busy]="loadingHistory()">
       <div class="timeline-head">
-        <h2 id="history-title"><span aria-hidden="true">📜</span> {{ locale.t('pratiyogita.winners.historyTitle', 'Past Winners Timeline') }}</h2>
+        <h2 id="history-title"><span aria-hidden="true">📜</span> {{ locale.t('pratiyogita.winners.historyTitle') }}</h2>
         <form class="filters" role="search" (ngSubmit)="loadWinners()">
-          <label class="sr-only" for="winner-channel">{{ locale.t('pratiyogita.winners.filterChannel', 'Filter by channel') }}</label>
+          <label class="sr-only" for="winner-channel">{{ locale.t('pratiyogita.winners.filterChannel') }}</label>
           <select id="winner-channel" name="channel" [(ngModel)]="channelFilter" (ngModelChange)="loadWinners()">
-            <option value="">{{ isHindi() ? 'सभी चैनल' : 'All Channels' }}</option>
+            <option value="">{{ locale.t('pratiyogita.winners.allChannels') }}</option>
             @for (ch of channelOptions(); track ch) {
               <option [value]="ch">{{ ch }}</option>
             }
           </select>
-          <label class="sr-only" for="winner-search">{{ locale.t('pratiyogita.winners.searchLabel', 'Search winners') }}</label>
+          <label class="sr-only" for="winner-search">{{ locale.t('pratiyogita.winners.searchLabel') }}</label>
           <input id="winner-search" type="search" name="q" [(ngModel)]="searchQuery" maxlength="100"
-                 [placeholder]="isHindi() ? 'विजेता या प्रश्न खोजें...' : 'Search winner, stream, or question…'" />
-          <button type="submit" class="btn btn-outline">{{ isHindi() ? 'खोजें' : 'Search' }}</button>
+                 [placeholder]="locale.t('pratiyogita.winners.searchPlaceholder')" />
+          <button type="submit" class="btn btn-outline">{{ locale.t('pratiyogita.common.search') }}</button>
           @if (hasFilters()) {
             <button type="button" class="btn btn-outline" (click)="clearFilters()">
-              {{ locale.t('pratiyogita.common.clearFilters', 'Clear filters') }}
+              {{ locale.t('pratiyogita.common.clearFilters') }}
             </button>
           }
         </form>
@@ -242,14 +240,14 @@ interface StoredProof {
 
       <p class="sr-only" aria-live="polite">
         @if (!loadingHistory() && !historyError()) {
-          {{ winners().length }} {{ locale.t('pratiyogita.winners.resultsCount', 'winners shown') }}
+          {{ locale.formatNumber(winners().length) }} {{ locale.t('pratiyogita.winners.resultsCount') }}
         }
       </p>
 
       @if (loadingHistory()) {
-        <app-loading-state variant="rows" [count]="3" [label]="isHindi() ? 'विजेता इतिहास लोड हो रहा है...' : 'Loading past winners…'" />
+        <app-loading-state variant="rows" [count]="3" [label]="locale.t('pratiyogita.winners.loadingHistory')" />
       } @else if (historyError()) {
-        <app-loading-state [error]="historyError()" (retry)="loadWinners()" />
+        <app-loading-state [error]="historyError() ? locale.t(historyError()!) : null" (retry)="loadWinners()" />
       } @else if (winners().length) {
         <ul class="winners-grid" role="list">
           @for (w of winners(); track w.id) {
@@ -273,7 +271,7 @@ interface StoredProof {
                 <strong>{{ isHindi() && w.questionHi ? w.questionHi : w.question }}</strong>
                 <div class="muted small">
                   <span aria-hidden="true">✅</span>
-                  <span class="sr-only">{{ locale.t('pratiyogita.winners.correctAnswer', 'Correct answer') }}:</span>
+                  <span class="sr-only">{{ locale.t('pratiyogita.winners.correctAnswer') }}:</span>
                   {{ w.correctOptionKey }}: {{ w.correctOptionText }}
                 </div>
               </div>
@@ -283,8 +281,8 @@ interface StoredProof {
                 <span><span aria-hidden="true">🏅</span> {{ w.prizeTitle }}</span>
                 <span>
                   <span aria-hidden="true">📅</span>
-                  <time [attr.datetime]="w.selectedAtUtc">{{ w.selectedAtUtc | date: 'medium' }}</time>
-                  · {{ w.eligibleEntrants }}/{{ w.totalEntrants }}
+                  <time [attr.datetime]="w.selectedAtUtc">{{ locale.formatDate(w.selectedAtUtc, 'medium') }}</time>
+                  · {{ locale.formatNumber(w.eligibleEntrants) }}/{{ locale.formatNumber(w.totalEntrants) }}
                 </span>
               </div>
             </li>
@@ -293,14 +291,14 @@ interface StoredProof {
       } @else {
         <div class="empty-state">
           @if (hasFilters()) {
-            {{ locale.t('pratiyogita.winners.noMatches', 'No winners match these filters.') }}
+            {{ locale.t('pratiyogita.winners.noMatches') }}
             <div class="empty-action">
               <button type="button" class="btn btn-outline" (click)="clearFilters()">
-                {{ locale.t('pratiyogita.common.clearFilters', 'Clear filters') }}
+                {{ locale.t('pratiyogita.common.clearFilters') }}
               </button>
             </div>
           } @else {
-            {{ isHindi() ? 'अभी तक कोई विजेता दर्ज नहीं हुआ है — पहले लाइव क्विज़ में भाग लें!' : 'No past quiz winners recorded yet — join the first live broadcast!' }}
+            {{ locale.t('pratiyogita.winners.noWinners') }}
           }
         </div>
       }
@@ -317,8 +315,7 @@ interface StoredProof {
     .quiz-body { display: grid; gap: var(--space-4); }
     .quiz-badges { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .quiz-question { font-size: 1.25rem; margin: 0; }
-    .alt-lang { margin: calc(-1 * var(--space-3)) 0 0; }
-    .step-label { margin-bottom: calc(-1 * var(--space-2)); }
+        .step-label { margin-bottom: calc(-1 * var(--space-2)); }
     .verify-box .step-label { margin-bottom: var(--space-2); }
     .winner-spotlight {
       padding: var(--space-4); border-radius: var(--radius);
@@ -398,8 +395,8 @@ export class HallOfWinnersComponent implements OnInit {
   readonly loadingHistory = signal(true);
   readonly verifying = signal(false);
   readonly submitting = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly notice = signal<string | null>(null);
+  readonly error = signal<UiMessage | null>(null);
+  readonly notice = signal<UiMessage | null>(null);
   readonly activeError = signal<string | null>(null);
   readonly historyError = signal<string | null>(null);
   /** Filters that produced the current list, so "Clear filters" reflects what was actually applied. */
@@ -423,16 +420,20 @@ export class HallOfWinnersComponent implements OnInit {
   readonly submitHint = computed(() => {
     if (this.submitting()) return '';
     if (!this.verifiedChannel()) {
-      return this.locale.t('pratiyogita.winners.hintVerify', 'Verify your YouTube channel first.');
+      return this.locale.t('pratiyogita.winners.hintVerify');
     }
     if (!this.selectedOption()) {
-      return this.locale.t('pratiyogita.winners.hintChoose', 'Choose an answer to continue.');
+      return this.locale.t('pratiyogita.winners.hintChoose');
     }
     return '';
   });
 
   isHindi(): boolean {
     return this.locale.language() === 'hi';
+  }
+
+  msgText(msg: UiMessage): string {
+    return msg.params ? this.locale.tf(msg.key, msg.params) : this.locale.t(msg.key);
   }
 
   async ngOnInit(): Promise<void> {
@@ -459,9 +460,7 @@ export class HallOfWinnersComponent implements OnInit {
       this.activeQuiz.set(res.activeQuiz);
     } catch {
       this.activeQuiz.set(null);
-      this.activeError.set(
-        this.locale.t('pratiyogita.winners.activeLoadError', 'Could not check the live quiz right now. Please try again.')
-      );
+      this.activeError.set('pratiyogita.winners.activeLoadError');
     } finally {
       this.loadingActive.set(false);
     }
@@ -477,9 +476,7 @@ export class HallOfWinnersComponent implements OnInit {
       this.appliedFilters.set(filters);
     } catch {
       this.winners.set([]);
-      this.historyError.set(
-        this.locale.t('pratiyogita.winners.historyLoadError', 'Could not load past winners right now. Please try again.')
-      );
+      this.historyError.set('pratiyogita.winners.historyLoadError');
     } finally {
       this.loadingHistory.set(false);
     }
@@ -537,7 +534,7 @@ export class HallOfWinnersComponent implements OnInit {
       window.location.href = res.authorizationUrl;
     } catch (err: unknown) {
       this.verifying.set(false);
-      this.error.set(this.readError(err, 'Could not start zero-log YouTube verification.'));
+      this.error.set(this.readError(err, 'pratiyogita.winners.err.startVerify'));
     }
   }
 
@@ -555,13 +552,9 @@ export class HallOfWinnersComponent implements OnInit {
         verificationToken: res.verificationToken,
         expiresAtUtc: res.expiresAtUtc,
       });
-      this.notice.set(
-        this.isHindi()
-          ? `चैनल सत्यापित: ${res.channel.channelTitle} (कोई टोकन सेव नहीं किया गया)`
-          : `Verified channel: ${res.channel.channelTitle} (zero tokens logged or stored)`
-      );
+      this.notice.set({ key: 'pratiyogita.winners.verifiedNotice', params: { channel: res.channel.channelTitle } });
     } catch (err: unknown) {
-      this.error.set(this.readError(err, 'YouTube channel verification failed. Please try again.'));
+      this.error.set(this.readError(err, 'pratiyogita.winners.err.verifyFailed'));
     } finally {
       this.verifying.set(false);
     }
@@ -578,14 +571,13 @@ export class HallOfWinnersComponent implements OnInit {
     this.notice.set(null);
     try {
       const res = await firstValueFrom(this.winnersService.submitAnswer(q.id, token, opt));
-      this.notice.set(
-        this.isHindi()
-          ? `आपका उत्तर (${res.answerOption}) ${res.channelTitle} के लिए दर्ज हो गया!`
-          : `Answer (${res.answerOption}) recorded for ${res.channelTitle}! Good luck in the random draw!`
-      );
+      this.notice.set({
+        key: 'pratiyogita.winners.answerRecorded',
+        params: { option: res.answerOption, channel: res.channelTitle },
+      });
       await this.loadActiveQuiz();
     } catch (err: unknown) {
-      this.error.set(this.readError(err, 'Could not submit answer.'));
+      this.error.set(this.readError(err, 'pratiyogita.winners.err.submitFailed'));
     } finally {
       this.submitting.set(false);
     }
@@ -629,11 +621,18 @@ export class HallOfWinnersComponent implements OnInit {
     }
   }
 
-  private readError(err: unknown, fallback: string): string {
+  /**
+   * Maps the API's stable error `code` to a translated message. The API's `message` text is
+   * English-only, so it is never shown directly; unknown codes fall back to a translated generic.
+   */
+  private readError(err: unknown, fallbackKey: string): UiMessage {
     if (err && typeof err === 'object' && 'error' in err) {
-      const e = (err as { error?: { message?: string } }).error;
-      if (e?.message) return e.message;
+      const code = (err as { error?: { code?: unknown } }).error?.code;
+      if (typeof code === 'string' && /^[a-z0-9-]{1,64}$/.test(code)) {
+        const key = `pratiyogita.winners.err.code.${code}`;
+        if (this.locale.t(key) !== key) return { key };
+      }
     }
-    return fallback;
+    return { key: fallbackKey };
   }
 }

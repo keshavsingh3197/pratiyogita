@@ -1,5 +1,4 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { finalize } from 'rxjs';
 import { CompetitionsService } from '../../core/services/competitions.service';
 import { LocaleService } from '../../core/services/locale.service';
@@ -18,30 +17,30 @@ const STATUS_BADGE: Record<CompetitionStatus, string> = {
 
 @Component({
   selector: 'app-competitions',
-  imports: [DatePipe, LoadingStateComponent],
+  imports: [LoadingStateComponent],
   template: `
     <header class="page-intro">
-      <h1>{{ locale.t('pratiyogita.competitions.title', 'Competitions & Tournaments') }}</h1>
-      <p>{{ locale.t('pratiyogita.competitions.subtitle', 'Academic exams/olympiads and sports tournaments, side by side.') }}</p>
+      <h1>{{ locale.t('pratiyogita.competitions.title') }}</h1>
+      <p>{{ locale.t('pratiyogita.competitions.subtitle') }}</p>
     </header>
 
     @if (loading() && !competitions().length) {
-      <app-loading-state variant="cards" [count]="3" label="Loading competitions…" />
+      <app-loading-state variant="cards" [count]="3" [label]="locale.t('pratiyogita.competitions.loading')" />
     } @else if (error() && !competitions().length) {
-      <app-loading-state [error]="error()" (retry)="loadCompetitions()" />
+      <app-loading-state [error]="error() ? locale.t(error()!) : null" (retry)="loadCompetitions()" />
     } @else if (competitions().length) {
       <div class="toolbar">
-        <div class="seg" role="group" [attr.aria-label]="locale.t('pratiyogita.competitions.filterType', 'Filter by type')">
+        <div class="seg" role="group" [attr.aria-label]="locale.t('pratiyogita.competitions.filterType')">
           @for (f of typeFilters; track f) {
             <button type="button" class="seg-btn" [class.active]="typeFilter() === f"
                     [attr.aria-pressed]="typeFilter() === f" (click)="typeFilter.set(f)">
               {{ typeLabel(f) }}
-              <span class="seg-count">{{ countFor(f) }}</span>
+              <span class="seg-count">{{ locale.formatNumber(countFor(f)) }}</span>
             </button>
           }
         </div>
         <span class="result-count" aria-live="polite">
-          {{ visible().length }} {{ locale.t('pratiyogita.competitions.shown', 'shown') }}
+          {{ locale.formatNumber(visible().length) }} {{ locale.t('pratiyogita.competitions.shown') }}
         </span>
       </div>
 
@@ -62,18 +61,18 @@ const STATUS_BADGE: Record<CompetitionStatus, string> = {
               }
               <dl class="meta">
                 <div>
-                  <dt>{{ locale.t('pratiyogita.competitions.starts', 'Starts') }}</dt>
-                  <dd><time [attr.datetime]="c.startsAt">{{ c.startsAt | date: 'mediumDate' }}</time></dd>
+                  <dt>{{ locale.t('pratiyogita.competitions.starts') }}</dt>
+                  <dd><time [attr.datetime]="c.startsAt">{{ locale.formatDate(c.startsAt) }}</time></dd>
                 </div>
                 @if (c.status === 'RegistrationOpen' && c.registrationClosesAt) {
                   <div>
-                    <dt>{{ locale.t('pratiyogita.competitions.registerBy', 'Register by') }}</dt>
-                    <dd><time [attr.datetime]="c.registrationClosesAt">{{ c.registrationClosesAt | date: 'mediumDate' }}</time></dd>
+                    <dt>{{ locale.t('pratiyogita.competitions.registerBy') }}</dt>
+                    <dd><time [attr.datetime]="c.registrationClosesAt">{{ locale.formatDate(c.registrationClosesAt) }}</time></dd>
                   </div>
                 }
                 @if (c.venue) {
                   <div>
-                    <dt>{{ locale.t('pratiyogita.competitions.venue', 'Venue') }}</dt>
+                    <dt>{{ locale.t('pratiyogita.competitions.venue') }}</dt>
                     <dd>{{ c.venue }}</dd>
                   </div>
                 }
@@ -83,16 +82,16 @@ const STATUS_BADGE: Record<CompetitionStatus, string> = {
         </ul>
       } @else {
         <div class="empty-state">
-          {{ locale.t('pratiyogita.competitions.noneOfType', 'No competitions of this type yet.') }}
+          {{ locale.t('pratiyogita.competitions.noneOfType') }}
           <div class="empty-action">
             <button type="button" class="btn btn-outline" (click)="typeFilter.set('all')">
-              {{ locale.t('pratiyogita.competitions.showAll', 'Show all competitions') }}
+              {{ locale.t('pratiyogita.competitions.showAll') }}
             </button>
           </div>
         </div>
       }
     } @else {
-      <div class="empty-state">{{ locale.t('pratiyogita.competitions.empty', 'No competitions published yet — check back soon.') }}</div>
+      <div class="empty-state">{{ locale.t('pratiyogita.competitions.empty') }}</div>
     }
   `,
   styles: `
@@ -166,7 +165,7 @@ export class CompetitionsComponent {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (list) => this.competitions.set(list),
-        error: () => this.error.set('Could not load competitions right now. Please try again.'),
+        error: () => this.error.set('pratiyogita.competitions.loadError'),
       });
   }
 
@@ -178,23 +177,16 @@ export class CompetitionsComponent {
   protected typeLabel(f: TypeFilter): string {
     switch (f) {
       case 'Academic':
-        return this.locale.t('pratiyogita.competitions.typeAcademic', 'Academic');
+        return this.locale.t('pratiyogita.competitions.typeAcademic');
       case 'Sports':
-        return this.locale.t('pratiyogita.competitions.typeSports', 'Sports');
+        return this.locale.t('pratiyogita.competitions.typeSports');
       default:
-        return this.locale.t('pratiyogita.competitions.typeAll', 'All');
+        return this.locale.t('pratiyogita.competitions.typeAll');
     }
   }
 
   protected statusLabel(s: CompetitionStatus): string {
-    const fallback: Record<CompetitionStatus, string> = {
-      Draft: 'Draft',
-      RegistrationOpen: 'Registration open',
-      Ongoing: 'Ongoing',
-      Completed: 'Completed',
-      Cancelled: 'Cancelled',
-    };
-    return this.locale.t(`pratiyogita.competitions.status.${s}`, fallback[s] ?? s);
+    return this.locale.t(`pratiyogita.competitions.status.${s}`, s);
   }
 
   protected statusClass(s: CompetitionStatus): string {

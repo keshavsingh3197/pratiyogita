@@ -1,5 +1,7 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, effect, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from './core/services/auth.service';
 import { ThemeService } from './core/services/theme.service';
 import { EcosystemConfigService } from './core/services/ecosystem-config.service';
@@ -20,8 +22,29 @@ export class App {
   // Instantiated here (not just used) so its constructor effect applies the stored theme on boot.
   private readonly theme = inject(ThemeService);
   protected readonly year = new Date().getFullYear();
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Translation key of the current page's title (route data `titleKey`), or null on the home page. */
+  private readonly titleKey = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => {
+        let r = this.route;
+        while (r.firstChild) r = r.firstChild;
+        return (r.snapshot.data['titleKey'] as string | undefined) ?? null;
+      })
+    ),
+    { initialValue: null }
+  );
 
   constructor() {
+    // Document title follows both the page and the active language.
+    effect(() => {
+      const key = this.titleKey();
+      const site = this.ecosystem.siteName();
+      document.title = key ? `${this.locale.t(key)} · ${site}` : `${site} | keshavsingh.in`;
+    });
     this.ecosystem.load();
     // Silent SSO check on load so a nav bar signed-in state shows without forcing a login.
     this.auth.refresh().subscribe({ error: () => this.auth.forceClear() });

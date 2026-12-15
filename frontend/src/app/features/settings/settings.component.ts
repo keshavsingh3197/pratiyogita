@@ -14,108 +14,108 @@ import { School, StudentProfile } from '../../core/models/domain.models';
   selector: 'app-settings',
   imports: [FormsModule, RouterLink],
   template: `
-    <h1>{{ locale.t('pratiyogita.settings.title', 'Settings') }}</h1>
+    <h1>{{ locale.t('pratiyogita.settings.title') }}</h1>
 
     <div class="stack settings-sections">
       <section class="card">
-        <h2>{{ locale.t('pratiyogita.settings.myDetails', 'My details') }}</h2>
+        <h2>{{ locale.t('pratiyogita.settings.myDetails') }}</h2>
         <p>
-          Your account (name, email, sign-in) is managed centrally in your
-          <a [href]="ecosystem.adminPortalUrl()" target="_blank" rel="noopener">SSO Identity Portal</a>.
+          {{ locale.t('pratiyogita.settings.accountNoteBefore') }}
+          <a [href]="ecosystem.adminPortalUrl()" target="_blank" rel="noopener">{{ locale.t('pratiyogita.settings.ssoPortal') }}</a>{{ locale.t('pratiyogita.settings.accountNoteAfter') }}
         </p>
         @if (auth.user(); as u) {
           <dl class="details-grid">
-            <dt>Name</dt><dd>{{ u.displayName }}</dd>
-            <dt>Email</dt><dd>{{ u.email }}</dd>
-            <dt>Roles</dt><dd>{{ u.roles.join(', ') || 'Member' }}</dd>
+            <dt>{{ locale.t('pratiyogita.common.name') }}</dt><dd>{{ u.displayName }}</dd>
+            <dt>{{ locale.t('pratiyogita.common.email') }}</dt><dd>{{ u.email }}</dd>
+            <dt>{{ locale.t('pratiyogita.settings.roles') }}</dt><dd>{{ roleLabels(u.roles) }}</dd>
           </dl>
         }
 
-        <h3 class="profile-heading">Student profile</h3>
-        <p>School, class and contact details used for competition registrations and results.</p>
+        <h3 class="profile-heading">{{ locale.t('pratiyogita.settings.studentProfile') }}</h3>
+        <p>{{ locale.t('pratiyogita.settings.studentProfileDesc') }}</p>
         <div class="grid profile-grid">
           <div class="field">
-            <label for="school">School<span class="req" aria-hidden="true">*</span></label>
+            <label for="school">{{ locale.t('pratiyogita.settings.school') }}<span class="req" aria-hidden="true">*</span></label>
             <select id="school" [(ngModel)]="schoolId" name="school" required
                     [attr.aria-invalid]="attempted() && !schoolId">
-              <option value="" disabled>Select your school</option>
+              <option value="" disabled>{{ locale.t('pratiyogita.settings.selectSchool') }}</option>
               @for (s of schools(); track s.id) {
                 <option [value]="s.id">{{ s.name }}</option>
               }
             </select>
             @if (attempted() && !schoolId) {
-              <span class="field-error">Choose your school.</span>
+              <span class="field-error">{{ locale.t('pratiyogita.settings.schoolError') }}</span>
             }
-            <small>Don't see your school? <a routerLink="/register-school">Register it</a> for admin approval.</small>
+            <small>{{ locale.t('pratiyogita.settings.noSchoolBefore') }} <a routerLink="/register-school">{{ locale.t('pratiyogita.settings.registerIt') }}</a> {{ locale.t('pratiyogita.settings.noSchoolAfter') }}</small>
           </div>
           <div class="field">
-            <label for="firstName">First name<span class="req" aria-hidden="true">*</span></label>
+            <label for="firstName">{{ locale.t('pratiyogita.settings.firstName') }}<span class="req" aria-hidden="true">*</span></label>
             <input id="firstName" [(ngModel)]="firstName" name="firstName" required autocomplete="given-name"
                    [attr.aria-invalid]="attempted() && !firstName" />
             @if (attempted() && !firstName) {
-              <span class="field-error">Enter your first name.</span>
+              <span class="field-error">{{ locale.t('pratiyogita.settings.firstNameError') }}</span>
             }
           </div>
           <div class="field">
-            <label for="lastName">Last name</label>
+            <label for="lastName">{{ locale.t('pratiyogita.settings.lastName') }}</label>
             <input id="lastName" [(ngModel)]="lastName" name="lastName" autocomplete="family-name" />
           </div>
           <div class="field">
-            <label for="classGrade">Class</label>
-            <input id="classGrade" [(ngModel)]="classGrade" name="classGrade" placeholder="e.g. 10" inputmode="numeric" />
+            <label for="classGrade">{{ locale.t('pratiyogita.settings.classGrade') }}</label>
+            <input id="classGrade" [(ngModel)]="classGrade" name="classGrade" [placeholder]="locale.t('pratiyogita.settings.classPlaceholder')" inputmode="numeric" />
           </div>
           <div class="field">
-            <label for="dob">Date of birth</label>
+            <label for="dob">{{ locale.t('pratiyogita.settings.dob') }}</label>
             <input id="dob" type="date" [(ngModel)]="dateOfBirth" name="dateOfBirth" />
           </div>
           <div class="field">
-            <label for="phone">Phone</label>
+            <label for="phone">{{ locale.t('pratiyogita.settings.phone') }}</label>
             <input id="phone" type="tel" [(ngModel)]="phone" name="phone" autocomplete="tel" inputmode="tel" />
           </div>
         </div>
         <button type="button" class="btn btn-primary" (click)="saveProfile()" [disabled]="savingProfile()">
-          @if (savingProfile()) { <span class="btn-spin" aria-hidden="true"></span>Saving… } @else { Save profile }
+          @if (savingProfile()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('pratiyogita.common.saving') }} } @else { {{ locale.t('pratiyogita.settings.saveProfile') }} }
         </button>
         <div aria-live="polite">
           @if (saved()) {
-            <p class="notice" role="status">Saved.</p>
+            <p class="notice" role="status">{{ locale.t('pratiyogita.settings.saved') }}</p>
           }
           @if (saveError()) {
-            <p class="error-text" role="alert">{{ saveError() }}</p>
+            <p class="error-text" role="alert">{{ locale.t(saveError()!) }}</p>
           }
         </div>
       </section>
 
       <section class="card">
-        <h2>{{ locale.t('pratiyogita.settings.appearance', 'Appearance') }}</h2>
-        <div class="row" role="group" [attr.aria-label]="locale.t('pratiyogita.settings.appearance', 'Appearance')">
+        <h2>{{ locale.t('pratiyogita.settings.appearance') }}</h2>
+        <div class="row" role="group" [attr.aria-label]="locale.t('pratiyogita.settings.appearance')">
           <button type="button" class="btn" [class.btn-primary]="theme.theme() === 'light'"
                   [class.btn-outline]="theme.theme() !== 'light'" [attr.aria-pressed]="theme.theme() === 'light'"
                   (click)="theme.set('light')">
-            <span aria-hidden="true">☀️</span> Light
+            <span aria-hidden="true">☀️</span> {{ locale.t('pratiyogita.settings.themeLight') }}
           </button>
           <button type="button" class="btn" [class.btn-primary]="theme.theme() === 'dark'"
                   [class.btn-outline]="theme.theme() !== 'dark'" [attr.aria-pressed]="theme.theme() === 'dark'"
                   (click)="theme.set('dark')">
-            <span aria-hidden="true">🌙</span> Dark
+            <span aria-hidden="true">🌙</span> {{ locale.t('pratiyogita.settings.themeDark') }}
           </button>
         </div>
       </section>
 
       <section class="card">
-        <h2>{{ locale.t('pratiyogita.settings.language', 'Language') }}</h2>
+        <h2>{{ locale.t('pratiyogita.settings.language') }}</h2>
         <div class="field lang-field">
-          <label for="language" class="sr-only">{{ locale.t('pratiyogita.settings.language', 'Language') }}</label>
+          <label for="language" class="sr-only">{{ locale.t('pratiyogita.settings.language') }}</label>
           <select id="language" [ngModel]="locale.language()" name="language" (ngModelChange)="locale.set($event)"
                   [disabled]="!locale.canSwitch()">
             @for (l of locale.availableLanguages(); track l.code) {
-              <option [value]="l.code">{{ l.label }}</option>
+              <option [value]="l.code" [attr.lang]="l.code">{{ l.label }}</option>
             }
           </select>
           @if (!locale.canSwitch()) {
-            <small>Language is locked by site/admin policy ({{ locale.policy().controlledBy }}).</small>
+            <small>{{ locale.tf('pratiyogita.settings.languageLocked', { by: controlledByLabel() }) }}</small>
           } @else {
-            <small>{{ locale.t('ecosystem.language.adminManaged', 'Controlled via Admin & Site Settings') }}</small>
+            <small>{{ locale.t('pratiyogita.settings.languageHint') }}</small>
           }
         </div>
       </section>
@@ -173,6 +173,16 @@ export class SettingsComponent {
     });
   }
 
+  protected roleLabels(roles: string[]): string {
+    if (!roles?.length) return this.locale.t('pratiyogita.settings.roleMember');
+    return roles.map((r) => this.locale.t(`pratiyogita.roles.${r}`, r)).join(', ');
+  }
+
+  protected controlledByLabel(): string {
+    const by = this.locale.policy().controlledBy;
+    return this.locale.t(`pratiyogita.policy.controlledBy.${by}`, by);
+  }
+
   saveProfile(): void {
     this.attempted.set(true);
     if (!this.schoolId || !this.firstName || this.savingProfile()) return;
@@ -191,7 +201,7 @@ export class SettingsComponent {
       .pipe(finalize(() => this.savingProfile.set(false)))
       .subscribe({
         next: () => this.saved.set(true),
-        error: () => this.saveError.set('Could not save your profile right now — please try again.'),
+        error: () => this.saveError.set('pratiyogita.settings.saveError'),
       });
   }
 }

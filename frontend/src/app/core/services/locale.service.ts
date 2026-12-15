@@ -2,15 +2,23 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { catchError, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import {
+  LanguageCode,
+  LanguageSource,
+  intlLocaleFor,
+  parseLanguage,
+  persistLanguageChoice,
+  readBrowserLanguageInputs,
+  resolveLanguage,
+} from './language-preference';
+import { BUILTIN_EN, BUILTIN_HI } from './locale.strings';
 
-export type LanguageCode = 'en' | 'hi';
+export type { LanguageCode } from './language-preference';
 
-const STORAGE_KEY = 'pratiyogita.language';
-const OVERRIDDEN_KEY = 'pratiyogita.language.visitorSet';
-
+/** Language names are always shown in their own script so a visitor can find theirs. */
 export const SUPPORTED_LANGUAGES: { code: LanguageCode; label: string; shortLabel: string }[] = [
   { code: 'en', label: 'English', shortLabel: 'EN' },
-  { code: 'hi', label: 'हिन्दी (Hindi)', shortLabel: 'हिं' },
+  { code: 'hi', label: 'हिन्दी', shortLabel: 'हिं' },
 ];
 
 export interface LocalizationPolicy {
@@ -49,180 +57,19 @@ interface BundleResponse {
   source: string;
 }
 
-const BUILTIN_EN: Record<string, string> = {
-  'pratiyogita.nav.home': 'Home',
-  'pratiyogita.nav.competitions': 'Competitions',
-  'pratiyogita.nav.leaderboard': 'Leaderboard',
-  'pratiyogita.nav.winners': 'Quiz Winners',
-  'pratiyogita.nav.news': 'News',
-  'pratiyogita.nav.contribute': 'Contribute',
-  'pratiyogita.nav.manageData': 'Manage data',
-  'pratiyogita.nav.registerSchool': 'Register school',
-  'pratiyogita.nav.settings': 'Settings',
-  'pratiyogita.home.exploreCompetitions': 'Browse competitions',
-  'pratiyogita.home.viewLeaderboard': 'See toppers',
-  'pratiyogita.home.viewWinners': 'Live Quiz Winners',
-  'pratiyogita.home.updatesHighlights': 'Updates & Highlights:',
-  'pratiyogita.home.card.compTitle': 'Competitions & Tournaments',
-  'pratiyogita.home.card.compDesc': 'Academic olympiads and sports tournaments — schedules and registration.',
-  'pratiyogita.home.card.lbTitle': 'Toppers & Contributors',
-  'pratiyogita.home.card.lbDesc': "Rankings by school, city and category — plus who's supporting the platform.",
-  'pratiyogita.home.card.newsTitle': 'Latest news',
-  'pratiyogita.home.card.newsDesc': 'Results announcements, deadlines and upcoming events.',
-  'pratiyogita.home.card.contribTitle': 'Contribute',
-  'pratiyogita.home.card.contribDesc': 'Support via UPI — Google Pay, PhonePe, Paytm and more.',
-  'pratiyogita.competitions.title': 'Competitions & Tournaments',
-  'pratiyogita.competitions.subtitle': 'Academic exams/olympiads and sports tournaments, side by side.',
-  'pratiyogita.competitions.empty': 'No competitions published yet — check back soon.',
-  'pratiyogita.leaderboard.title': 'Top Performers',
-  'pratiyogita.leaderboard.subtitle': 'Filter by city or category to see location/field-wise rankings.',
-  'pratiyogita.leaderboard.city': 'City',
-  'pratiyogita.leaderboard.allCities': 'All cities',
-  'pratiyogita.leaderboard.category': 'Category',
-  'pratiyogita.leaderboard.allCategories': 'All categories',
-  'pratiyogita.leaderboard.topContributors': 'Top contributors',
-  'pratiyogita.news.title': 'News',
-  'pratiyogita.news.subtitle': "What's next — results announcements, deadlines and upcoming events.",
-  'pratiyogita.news.empty': 'No news yet — check back soon.',
-  'pratiyogita.contribute.title': 'Contribute',
-  'pratiyogita.contribute.subtitle': 'Pay any amount via Google Pay, PhonePe, Paytm or any UPI app, then paste the reference number below so we can record and verify your contribution.',
-  'pratiyogita.registerSchool.title': 'Register a school',
-  'pratiyogita.registerSchool.subtitle': 'Submitted schools are reviewed by an admin before they appear publicly or can enter competitions.',
-  'pratiyogita.registerSchool.submit': 'Submit for approval',
-  'pratiyogita.settings.title': 'Settings',
-  'pratiyogita.settings.myDetails': 'My details',
-  'pratiyogita.settings.appearance': 'Appearance',
-  'pratiyogita.settings.language': 'Language',
-  'pratiyogita.settings.saveProfile': 'Save profile',
-  'pratiyogita.settings.saved': 'Saved.',
-  'pratiyogita.footer.support': 'Support platform',
-  'pratiyogita.a11y.skipToContent': 'Skip to main content',
-  'pratiyogita.auth.signIn': 'Sign in',
-  'pratiyogita.auth.signOut': 'Sign out',
-  'pratiyogita.common.retry': 'Try again',
-  'pratiyogita.common.dismiss': 'Dismiss',
-  'pratiyogita.common.clearFilters': 'Clear filters',
-  'pratiyogita.competitions.filterType': 'Filter by type',
-  'pratiyogita.competitions.typeAll': 'All',
-  'pratiyogita.competitions.typeAcademic': 'Academic',
-  'pratiyogita.competitions.typeSports': 'Sports',
-  'pratiyogita.competitions.shown': 'shown',
-  'pratiyogita.competitions.starts': 'Starts',
-  'pratiyogita.competitions.registerBy': 'Register by',
-  'pratiyogita.competitions.venue': 'Venue',
-  'pratiyogita.competitions.noneOfType': 'No competitions of this type yet.',
-  'pratiyogita.competitions.showAll': 'Show all competitions',
-  'pratiyogita.competitions.status.Draft': 'Draft',
-  'pratiyogita.competitions.status.RegistrationOpen': 'Registration open',
-  'pratiyogita.competitions.status.Ongoing': 'Ongoing',
-  'pratiyogita.competitions.status.Completed': 'Completed',
-  'pratiyogita.competitions.status.Cancelled': 'Cancelled',
-  'pratiyogita.news.new': 'New',
-  'pratiyogita.news.tags': 'Tags',
-  'pratiyogita.winners.step1': 'Step 1 · Verify your channel',
-  'pratiyogita.winners.step2': 'Step 2 · Choose your answer',
-  'pratiyogita.winners.correctAnswer': 'Correct answer',
-  'pratiyogita.winners.hintVerify': 'Verify your YouTube channel first.',
-  'pratiyogita.winners.hintChoose': 'Choose an answer to continue.',
-  'pratiyogita.winners.filterChannel': 'Filter by channel',
-  'pratiyogita.winners.searchLabel': 'Search winners',
-  'pratiyogita.winners.resultsCount': 'winners shown',
-  'pratiyogita.winners.noMatches': 'No winners match these filters.',
-  'pratiyogita.winners.activeLoadError': 'Could not check the live quiz right now. Please try again.',
-  'pratiyogita.winners.historyLoadError': 'Could not load past winners right now. Please try again.',
-  'ecosystem.language.label': 'Language',
-};
-
-const BUILTIN_HI: Record<string, string> = {
-  'pratiyogita.nav.home': 'होम',
-  'pratiyogita.nav.competitions': 'प्रतियोगिताएँ',
-  'pratiyogita.nav.leaderboard': 'लीडरबोर्ड',
-  'pratiyogita.nav.winners': 'क्विज़ विजेता',
-  'pratiyogita.nav.news': 'समाचार',
-  'pratiyogita.nav.contribute': 'योगदान दें',
-  'pratiyogita.nav.manageData': 'डेटा प्रबंधन',
-  'pratiyogita.nav.registerSchool': 'स्कूल पंजीकरण',
-  'pratiyogita.nav.settings': 'सेटिंग्स',
-  'pratiyogita.home.exploreCompetitions': 'प्रतियोगिताएँ देखें',
-  'pratiyogita.home.viewLeaderboard': 'टॉपर्स देखें',
-  'pratiyogita.home.viewWinners': 'लाइव क्विज़ विजेता',
-  'pratiyogita.home.updatesHighlights': 'अपडेट और मुख्य आकर्षण:',
-  'pratiyogita.home.card.compTitle': 'प्रतियोगिताएँ और टूर्नामेंट',
-  'pratiyogita.home.card.compDesc': 'शैक्षणिक ओलंपियाड और खेल टूर्नामेंट — समय-सारणी और पंजीकरण।',
-  'pratiyogita.home.card.lbTitle': 'टॉपर्स और योगदानकर्ता',
-  'pratiyogita.home.card.lbDesc': 'स्कूल, शहर और श्रेणी के अनुसार रैंकिंग — और प्लेटफॉर्म के समर्थक।',
-  'pratiyogita.home.card.newsTitle': 'ताज़ा समाचार',
-  'pratiyogita.home.card.newsDesc': 'परिणाम घोषणाएँ, अंतिम तिथियाँ और आगामी कार्यक्रम।',
-  'pratiyogita.home.card.contribTitle': 'योगदान दें',
-  'pratiyogita.home.card.contribDesc': 'UPI द्वारा सहयोग करें — Google Pay, PhonePe, Paytm और अन्य।',
-  'pratiyogita.competitions.title': 'प्रतियोगिताएँ और टूर्नामेंट',
-  'pratiyogita.competitions.subtitle': 'शैक्षणिक परीक्षाएँ, ओलंपियाड और खेल टूर्नामेंट एक साथ।',
-  'pratiyogita.competitions.empty': 'अभी कोई प्रतियोगिता प्रकाशित नहीं हुई है — जल्द देखें।',
-  'pratiyogita.leaderboard.title': 'शीर्ष प्रदर्शनकर्ता',
-  'pratiyogita.leaderboard.subtitle': 'शहर या श्रेणी के अनुसार रैंकिंग देखने के लिए फ़िल्टर करें।',
-  'pratiyogita.leaderboard.city': 'शहर',
-  'pratiyogita.leaderboard.allCities': 'सभी शहर',
-  'pratiyogita.leaderboard.category': 'श्रेणी',
-  'pratiyogita.leaderboard.allCategories': 'सभी श्रेणियाँ',
-  'pratiyogita.leaderboard.topContributors': 'शीर्ष योगदानकर्ता',
-  'pratiyogita.news.title': 'समाचार',
-  'pratiyogita.news.subtitle': 'परिणाम घोषणाएँ, अंतिम तिथियाँ और आगामी कार्यक्रम।',
-  'pratiyogita.news.empty': 'अभी कोई समाचार नहीं है — जल्द देखें।',
-  'pratiyogita.contribute.title': 'योगदान दें',
-  'pratiyogita.contribute.subtitle': 'Google Pay, PhonePe, Paytm या किसी भी UPI ऐप से भुगतान करें और संदर्भ संख्या दर्ज करें।',
-  'pratiyogita.registerSchool.title': 'स्कूल पंजीकृत करें',
-  'pratiyogita.registerSchool.subtitle': 'पंजीकृत स्कूलों की समीक्षा एडमिन द्वारा की जाती है।',
-  'pratiyogita.registerSchool.submit': 'स्वीकृति के लिए भेजें',
-  'pratiyogita.settings.title': 'सेटिंग्स',
-  'pratiyogita.settings.myDetails': 'मेरा विवरण',
-  'pratiyogita.settings.appearance': 'रूप और थीम',
-  'pratiyogita.settings.language': 'भाषा',
-  'pratiyogita.settings.saveProfile': 'प्रोफ़ाइल सहेजें',
-  'pratiyogita.settings.saved': 'सहेजा गया।',
-  'pratiyogita.footer.support': 'प्लेटफॉर्म का समर्थन करें',
-  'pratiyogita.a11y.skipToContent': 'मुख्य सामग्री पर जाएँ',
-  'pratiyogita.auth.signIn': 'साइन इन करें',
-  'pratiyogita.auth.signOut': 'साइन आउट करें',
-  'pratiyogita.common.retry': 'फिर से कोशिश करें',
-  'pratiyogita.common.dismiss': 'बंद करें',
-  'pratiyogita.common.clearFilters': 'फ़िल्टर हटाएँ',
-  'pratiyogita.competitions.filterType': 'प्रकार के अनुसार फ़िल्टर करें',
-  'pratiyogita.competitions.typeAll': 'सभी',
-  'pratiyogita.competitions.typeAcademic': 'शैक्षणिक',
-  'pratiyogita.competitions.typeSports': 'खेल',
-  'pratiyogita.competitions.shown': 'दिखाई गईं',
-  'pratiyogita.competitions.starts': 'आरंभ',
-  'pratiyogita.competitions.registerBy': 'पंजीकरण की अंतिम तिथि',
-  'pratiyogita.competitions.venue': 'स्थान',
-  'pratiyogita.competitions.noneOfType': 'इस प्रकार की कोई प्रतियोगिता अभी नहीं है।',
-  'pratiyogita.competitions.showAll': 'सभी प्रतियोगिताएँ देखें',
-  'pratiyogita.competitions.status.Draft': 'मसौदा',
-  'pratiyogita.competitions.status.RegistrationOpen': 'पंजीकरण खुला',
-  'pratiyogita.competitions.status.Ongoing': 'जारी',
-  'pratiyogita.competitions.status.Completed': 'संपन्न',
-  'pratiyogita.competitions.status.Cancelled': 'रद्द',
-  'pratiyogita.news.new': 'नया',
-  'pratiyogita.news.tags': 'टैग',
-  'pratiyogita.winners.step1': 'चरण 1 · अपना चैनल सत्यापित करें',
-  'pratiyogita.winners.step2': 'चरण 2 · अपना उत्तर चुनें',
-  'pratiyogita.winners.correctAnswer': 'सही उत्तर',
-  'pratiyogita.winners.hintVerify': 'पहले अपना YouTube चैनल सत्यापित करें।',
-  'pratiyogita.winners.hintChoose': 'आगे बढ़ने के लिए एक उत्तर चुनें।',
-  'pratiyogita.winners.filterChannel': 'चैनल के अनुसार फ़िल्टर करें',
-  'pratiyogita.winners.searchLabel': 'विजेता खोजें',
-  'pratiyogita.winners.resultsCount': 'विजेता दिखाए गए',
-  'pratiyogita.winners.noMatches': 'इन फ़िल्टरों से कोई विजेता मेल नहीं खाता।',
-  'pratiyogita.winners.activeLoadError': 'अभी लाइव क्विज़ की जाँच नहीं हो सकी। कृपया फिर से कोशिश करें।',
-  'pratiyogita.winners.historyLoadError': 'अभी पिछले विजेता लोड नहीं हो सके। कृपया फिर से कोशिश करें।',
-  'ecosystem.language.label': 'भाषा',
-};
-
 @Injectable({ providedIn: 'root' })
 export class LocaleService {
   private http = inject(HttpClient);
   private loaded = false;
+  private readonly inputs = readBrowserLanguageInputs();
+  private readonly initial = resolveLanguage(this.inputs);
+  /** Where the current language came from; only 'browser'/'default' may be replaced by the site default. */
+  private source: LanguageSource = this.initial.source;
+  private readonly inFlight = new Set<LanguageCode>();
 
-  readonly language = signal<LanguageCode>(this.readStored());
+  readonly language = signal<LanguageCode>(this.initial.code);
+  /** Intl locale for dates, numbers and currency ('hi-IN' / 'en-IN'). */
+  readonly intlLocale = computed(() => intlLocaleFor(this.language()));
   readonly policy = signal<LocalizationPolicy>({
     siteKey: 'pratiyogita',
     defaultLocale: 'en',
@@ -233,7 +80,9 @@ export class LocaleService {
     controlledBy: 'admin',
     overrideCentralLocalization: false,
   });
-  readonly entries = signal<Record<string, string>>({});
+  /** Server bundles kept per locale, so switching never shows the previous language's entries. */
+  private readonly bundles = signal<Partial<Record<LanguageCode, Record<string, string>>>>({});
+  readonly entries = computed(() => this.bundles()[this.language()] ?? {});
 
   readonly showPicker = computed(() => {
     const p = this.policy();
@@ -251,9 +100,12 @@ export class LocaleService {
   });
 
   constructor() {
+    // A legacy localStorage choice is migrated to the shared cookie so other apps honour it too.
+    if (this.initial.source === 'legacy') {
+      persistLanguageChoice(this.initial.code);
+    }
     effect(() => {
       const lang = this.language();
-      localStorage.setItem(STORAGE_KEY, lang);
       if (typeof document !== 'undefined') {
         document.documentElement.lang = lang;
       }
@@ -264,46 +116,70 @@ export class LocaleService {
   init(): void {
     if (this.loaded) return;
     this.loaded = true;
-    const visitorSet = localStorage.getItem(OVERRIDDEN_KEY) === '1';
-    const initial = this.language();
-
-    this.http
-      .get<BundleResponse>(`${environment.apiUrl}/i18n/bundle/${initial}`)
-      .pipe(catchError(() => of(null)))
-      .subscribe((res) => {
-        if (!res) return;
-        this.policy.set(res.policy);
-        this.entries.set(res.entries || {});
-
-        if (res.policy.forceLocale || !res.policy.allowVisitorLanguageSwitch || !visitorSet) {
-          const target = this.normalize(res.policy.defaultLocale);
-          if (target !== this.language()) {
-            this.language.set(target);
-            this.fetchBundle(target);
-          }
-        }
-      });
+    this.fetchBundle(this.language());
   }
 
+  /** Visitor picks a language: remembered in the shared ks_lang cookie + localStorage, applied instantly. */
   set(code: LanguageCode, visitorChoice = true): void {
     if (visitorChoice && !this.canSwitch()) return;
-    const normalized = this.normalize(code);
+    const normalized = parseLanguage(code);
+    if (!normalized) return;
     if (visitorChoice) {
-      localStorage.setItem(OVERRIDDEN_KEY, '1');
+      persistLanguageChoice(normalized);
+      this.source = 'cookie';
     }
     this.language.set(normalized);
-    this.fetchBundle(normalized);
+    if (!this.bundles()[normalized]) {
+      this.fetchBundle(normalized);
+    }
   }
 
   refresh(): void {
-    this.fetchBundle(this.language(), true);
+    this.fetchBundle(this.language());
   }
 
+  /** Translates a key for the active language. Never falls back to the other language's text. */
   t(key: string, fallback?: string): string {
-    const map = this.entries();
-    if (map[key]) return map[key];
-    const builtIn = this.language() === 'hi' ? BUILTIN_HI[key] : BUILTIN_EN[key];
-    return builtIn || BUILTIN_EN[key] || fallback || key;
+    const lang = this.language();
+    const builtIn = lang === 'hi' ? BUILTIN_HI[key] : BUILTIN_EN[key];
+    const server = this.entries()[key];
+    // Older API builds overlaid English catalogue values on the Hindi bundle; never show those in Hindi.
+    if (server && !(lang === 'hi' && builtIn && server === BUILTIN_EN[key])) return server;
+    return builtIn || fallback || key;
+  }
+
+  /** Translates a key and fills {placeholders}. */
+  tf(key: string, params: Record<string, string | number>, fallback?: string): string {
+    return this.t(key, fallback).replace(/\{(\w+)\}/g, (m, name: string) =>
+      Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : m
+    );
+  }
+
+  /** Locale-aware date formatting (Intl, active language). Returns '' for missing/invalid input. */
+  formatDate(value: string | number | Date | null | undefined, style: 'mediumDate' | 'medium' = 'mediumDate'): string {
+    if (value === null || value === undefined || value === '') return '';
+    const d = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    const opts: Intl.DateTimeFormatOptions =
+      style === 'medium'
+        ? { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }
+        : { day: 'numeric', month: 'short', year: 'numeric' };
+    return new Intl.DateTimeFormat(this.intlLocale(), opts).format(d);
+  }
+
+  formatNumber(value: number | null | undefined): string {
+    if (value === null || value === undefined || Number.isNaN(value)) return '';
+    return new Intl.NumberFormat(this.intlLocale()).format(value);
+  }
+
+  formatCurrency(value: number | null | undefined, currency = 'INR'): string {
+    if (value === null || value === undefined || Number.isNaN(value)) return '';
+    return new Intl.NumberFormat(this.intlLocale(), {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(value);
   }
 
   getSiteLocalizationAdminState() {
@@ -315,36 +191,49 @@ export class LocaleService {
       .put<SiteLocalizationAdminState>(`${environment.apiUrl}/settings/localization`, req)
       .pipe(
         tap((state) => {
-          this.policy.set(state.effectivePolicy);
-          if (state.effectivePolicy.forceLocale || !state.effectivePolicy.allowVisitorLanguageSwitch) {
-            this.set(this.normalize(state.effectivePolicy.defaultLocale), false);
-          } else {
-            this.refresh();
-          }
+          this.bundles.set({});
+          this.applyPolicy(state.effectivePolicy);
+          this.fetchBundle(this.language());
         })
       );
   }
 
-  private fetchBundle(code: LanguageCode, applyDefaultIfLocked = false): void {
+  private fetchBundle(code: LanguageCode): void {
+    if (this.inFlight.has(code)) return;
+    this.inFlight.add(code);
     this.http
       .get<BundleResponse>(`${environment.apiUrl}/i18n/bundle/${code}`)
       .pipe(catchError(() => of(null)))
       .subscribe((res) => {
+        this.inFlight.delete(code);
         if (!res) return;
-        this.policy.set(res.policy);
-        this.entries.set(res.entries || {});
-        if (applyDefaultIfLocked && (res.policy.forceLocale || !res.policy.allowVisitorLanguageSwitch)) {
-          this.language.set(this.normalize(res.policy.defaultLocale));
+        const served = parseLanguage(res.locale) ?? code;
+        this.bundles.update((b) => ({ ...b, [served]: res.entries || {} }));
+        if (res.policy) this.applyPolicy(res.policy);
+        // The server answers with another locale when the requested one is disabled or forced away.
+        if (served !== this.language() && this.language() === code) {
+          this.language.set(served);
         }
       });
   }
 
-  private normalize(raw: string | null | undefined): LanguageCode {
-    return raw?.toLowerCase().startsWith('hi') ? 'hi' : 'en';
-  }
-
-  private readStored(): LanguageCode {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === 'hi' ? 'hi' : 'en';
+  /** Applies the admin policy: forceLocale wins; the site default only replaces an unknown preference. */
+  private applyPolicy(policy: LocalizationPolicy): void {
+    this.policy.set(policy);
+    const siteDefault = parseLanguage(policy.defaultLocale) ?? 'en';
+    let target: LanguageCode | null = null;
+    if (policy.forceLocale) {
+      target = siteDefault;
+    } else if (this.source === 'default') {
+      target = siteDefault;
+    }
+    const enabled = (policy.enabledLocales || []).map((x) => parseLanguage(x)).filter((x): x is LanguageCode => !!x);
+    if (!target && enabled.length && !enabled.includes(this.language())) {
+      target = enabled.includes(siteDefault) ? siteDefault : enabled[0];
+    }
+    if (target && target !== this.language()) {
+      this.language.set(target);
+      if (!this.bundles()[target]) this.fetchBundle(target);
+    }
   }
 }

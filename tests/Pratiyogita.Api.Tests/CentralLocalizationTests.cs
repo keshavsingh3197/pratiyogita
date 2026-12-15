@@ -72,6 +72,50 @@ public sealed class CentralLocalizationTests
     }
 
     [Fact]
+    public void MergeBundleEntries_HindiBundle_NeverContainsEnglishCatalogueValues()
+    {
+        var central = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en"] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["pratiyogita.nav.home"] = "Home (central)",
+                ["pratiyogita.only.english"] = "Only in English",
+            },
+            ["hi"] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["pratiyogita.nav.competitions"] = "प्रतियोगिताएँ (केंद्रीय)",
+            },
+        };
+
+        var hi = CentralLocalizationService.MergeBundleEntries("hi", central, null);
+
+        Assert.Equal("होम", hi["pratiyogita.nav.home"]);
+        Assert.Equal("प्रतियोगिताएँ (केंद्रीय)", hi["pratiyogita.nav.competitions"]);
+        Assert.False(hi.ContainsKey("pratiyogita.only.english"));
+        Assert.DoesNotContain(hi.Values, v => v.Contains("central", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void MergeBundleEntries_EnglishBundle_UsesEnglishCatalogueAndSiteOverrides()
+    {
+        var central = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en"] = new(StringComparer.OrdinalIgnoreCase) { ["pratiyogita.nav.home"] = "Start" },
+            ["hi"] = new(StringComparer.OrdinalIgnoreCase) { ["pratiyogita.nav.home"] = "शुरुआत" },
+        };
+        var overrides = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en"] = new(StringComparer.OrdinalIgnoreCase) { ["pratiyogita.nav.news"] = "Updates" },
+        };
+
+        var en = CentralLocalizationService.MergeBundleEntries("en", central, overrides);
+
+        Assert.Equal("Start", en["pratiyogita.nav.home"]);
+        Assert.Equal("Updates", en["pratiyogita.nav.news"]);
+        Assert.DoesNotContain(en.Values, v => v == "शुरुआत");
+    }
+
+    [Fact]
     public void I18nController_UpdateEndpointRequiresAdminRole()
     {
         var update = typeof(I18nController).GetMethod(nameof(I18nController.UpdateSiteLocalization));

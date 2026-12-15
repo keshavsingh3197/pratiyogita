@@ -6,6 +6,7 @@ import { ContributionsService } from '../../core/services/contributions.service'
 import { SettingsService } from '../../core/services/settings.service';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { EcosystemConfigService } from '../../core/services/ecosystem-config.service';
 import { LoadingStateComponent } from '../shared/loading/loading-state.component';
 
 @Component({
@@ -13,63 +14,65 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
   imports: [FormsModule, RouterLink, LoadingStateComponent],
   template: `
     <header class="page-intro">
-      <h1>{{ locale.t('pratiyogita.contribute.title', 'Contribute') }}</h1>
+      <h1>{{ locale.t('pratiyogita.contribute.title') }}</h1>
       <p>
-        {{ locale.t('pratiyogita.contribute.subtitle', 'Pay any amount via Google Pay, PhonePe, Paytm or any UPI app, then paste the reference number below so we can record and verify your contribution.') }}
+        {{ locale.t('pratiyogita.contribute.subtitle') }}
       </p>
     </header>
 
     <div class="grid contribute-grid">
       @if (!upiChecked()) {
-        <app-loading-state variant="cards" [count]="1" label="Checking UPI configuration…" />
+        <app-loading-state variant="cards" [count]="1" [label]="locale.t('pratiyogita.contribute.checkingUpi')" />
       }
       @if (upiChecked()) {
         @if (upi(); as u) {
           <div class="card upi-card">
-            <span class="badge">Pay via UPI</span>
+            <span class="badge">{{ locale.t('pratiyogita.contribute.payViaUpi') }}</span>
             <h3>{{ u.payeeName }}</h3>
 
             @if (qrDataUrl(); as qr) {
-              <img [src]="qr" alt="Scan to pay via UPI" class="qr-image" />
+              <img [src]="qr" [alt]="locale.t('pratiyogita.contribute.qrAlt')" class="qr-image" />
             }
 
             <p class="vpa">{{ u.vpa }}</p>
-            <a [href]="u.link" class="btn btn-accent">Open in a UPI app</a>
+            <a [href]="u.link" class="btn btn-accent">{{ locale.t('pratiyogita.contribute.openUpiApp') }}</a>
 
             <p class="security-note" role="note">
-              <span aria-hidden="true">⚠️</span> Only trust the UPI ID shown above (fetched live from our server, never editable on
-              this page). Never pay a QR code or link received by email/message claiming to be us —
-              verify it matches <strong>{{ u.vpa }}</strong> first.
+              <span aria-hidden="true">⚠️</span> {{ locale.t('pratiyogita.contribute.securityNoteBefore') }}
+              <strong>{{ u.vpa }}</strong> {{ locale.t('pratiyogita.contribute.securityNoteAfter') }}
             </p>
           </div>
         } @else {
           <div class="card upi-card">
-            <p>Online (UPI) contributions aren't configured yet — an admin needs to set a payout UPI ID.</p>
-            <p>You can still submit a contribution below once you've arranged payment another way.</p>
+            <p>{{ locale.t('pratiyogita.contribute.notConfigured') }}</p>
+            <p>{{ locale.t('pratiyogita.contribute.notConfiguredHint') }}</p>
 
             @if (auth.hasRole('Admin')) {
               @if (showConfigureForm()) {
                 <div class="stack configure-form">
                   <div class="field">
-                    <label for="cfgVpa">UPI VPA</label>
-                    <input id="cfgVpa" [(ngModel)]="configVpa" name="cfgVpa" placeholder="yourname@bank" />
+                    <label for="cfgVpa">{{ locale.t('pratiyogita.contribute.upiVpa') }}</label>
+                    <input id="cfgVpa" [(ngModel)]="configVpa" name="cfgVpa" [placeholder]="locale.t('pratiyogita.contribute.vpaPlaceholder')" />
                   </div>
                   <div class="field">
-                    <label for="cfgPayee">Payee name</label>
-                    <input id="cfgPayee" [(ngModel)]="configPayeeName" name="cfgPayee" placeholder="Pratiyogita" />
+                    <label for="cfgPayee">{{ locale.t('pratiyogita.contribute.payeeName') }}</label>
+                    <input id="cfgPayee" [(ngModel)]="configPayeeName" name="cfgPayee" [placeholder]="ecosystem.siteName()" />
                   </div>
                   <button type="button" class="btn btn-primary" (click)="saveConfig()" [disabled]="savingConfig()">
-                    @if (savingConfig()) { <span class="btn-spin" aria-hidden="true"></span>Saving… } @else { Save }
+                    @if (savingConfig()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('pratiyogita.common.saving') }} } @else { {{ locale.t('pratiyogita.common.save') }} }
                   </button>
                 </div>
               } @else {
                 <button type="button" class="btn btn-outline" (click)="showConfigureForm.set(true)">
-                  Configure now
+                  {{ locale.t('pratiyogita.contribute.configureNow') }}
                 </button>
               }
+              @if (configError()) {
+                <p class="error-text" role="alert">{{ locale.t(configError()!) }}</p>
+              }
               <p class="admin-hint">
-                Full location/category/payment management lives on the
-                <a routerLink="/admin/data">Manage data</a> screen.
+                {{ locale.t('pratiyogita.contribute.adminHintBefore') }}
+                <a routerLink="/admin/data">{{ locale.t('pratiyogita.nav.manageData') }}</a> {{ locale.t('pratiyogita.contribute.adminHintAfter') }}
               </p>
             }
           </div>
@@ -77,45 +80,45 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       }
 
       <form class="card" novalidate (submit)="submit(); $event.preventDefault()">
-        <h2 class="form-title">Record your contribution</h2>
+        <h2 class="form-title">{{ locale.t('pratiyogita.contribute.formTitle') }}</h2>
         <div class="field">
-          <label for="amount">Amount (₹)<span class="req" aria-hidden="true">*</span></label>
+          <label for="amount">{{ locale.t('pratiyogita.contribute.amount') }}<span class="req" aria-hidden="true">*</span></label>
           <input id="amount" type="number" [(ngModel)]="amount" name="amount" required min="1" inputmode="decimal"
                  [attr.aria-invalid]="attempted() && !amountValid()" />
           @if (attempted() && !amountValid()) {
-            <span class="field-error">Enter an amount of at least ₹1.</span>
+            <span class="field-error">{{ locale.t('pratiyogita.contribute.amountError') }}</span>
           }
         </div>
         <div class="field">
-          <label for="name">Name</label>
+          <label for="name">{{ locale.t('pratiyogita.common.name') }}</label>
           <input id="name" [(ngModel)]="name" name="name" [disabled]="anonymous" autocomplete="name" maxlength="120" />
         </div>
         <div class="field">
-          <label for="email">Email</label>
+          <label for="email">{{ locale.t('pratiyogita.common.email') }}</label>
           <input id="email" type="email" [(ngModel)]="email" name="email" autocomplete="email" inputmode="email" maxlength="254" />
         </div>
         <div class="field">
-          <label for="ref">UPI reference no.<span class="req" aria-hidden="true">*</span></label>
+          <label for="ref">{{ locale.t('pratiyogita.contribute.ref') }}<span class="req" aria-hidden="true">*</span></label>
           <input id="ref" [(ngModel)]="transactionRef" name="transactionRef" required maxlength="64" autocomplete="off"
                  aria-describedby="ref-hint" [attr.aria-invalid]="attempted() && !transactionRef.trim()" />
-          <small id="ref-hint">Shown in your UPI app right after paying.</small>
+          <small id="ref-hint">{{ locale.t('pratiyogita.contribute.refHint') }}</small>
           @if (attempted() && !transactionRef.trim()) {
-            <span class="field-error">Paste the UPI reference number so we can verify the payment.</span>
+            <span class="field-error">{{ locale.t('pratiyogita.contribute.refError') }}</span>
           }
         </div>
         <label class="row anon-check">
-          <input type="checkbox" [(ngModel)]="anonymous" name="anonymous" /> Contribute anonymously
+          <input type="checkbox" [(ngModel)]="anonymous" name="anonymous" /> {{ locale.t('pratiyogita.contribute.anonymous') }}
         </label>
         <button type="submit" class="btn btn-primary" [disabled]="submitting()">
-          @if (submitting()) { <span class="btn-spin" aria-hidden="true"></span>Submitting… } @else { Submit }
+          @if (submitting()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('pratiyogita.common.submitting') }} } @else { {{ locale.t('pratiyogita.common.submit') }} }
         </button>
 
         <div aria-live="polite">
           @if (submitted()) {
-            <p class="notice" role="status">Thanks! Your contribution is recorded and pending verification.</p>
+            <p class="notice" role="status">{{ locale.t('pratiyogita.contribute.thanks') }}</p>
           }
           @if (submitError()) {
-            <p class="error-text" role="alert">{{ submitError() }}</p>
+            <p class="error-text" role="alert">{{ locale.t(submitError()!) }}</p>
           }
         </div>
       </form>
@@ -141,6 +144,7 @@ export class ContributeComponent {
   private settingsApi = inject(SettingsService);
   protected readonly auth = inject(AuthService);
   protected readonly locale = inject(LocaleService);
+  protected readonly ecosystem = inject(EcosystemConfigService);
 
   protected readonly upi = signal<{ link: string; vpa: string; payeeName: string } | null>(null);
   protected readonly upiChecked = signal(false);
@@ -152,6 +156,8 @@ export class ContributeComponent {
   protected readonly attempted = signal(false);
   protected readonly savingConfig = signal(false);
   protected readonly showConfigureForm = signal(false);
+  /** Translation keys (not text) so messages follow a later language switch. */
+  protected readonly configError = signal<string | null>(null);
 
   protected amount: number | null = null;
   protected name = '';
@@ -192,12 +198,16 @@ export class ContributeComponent {
   saveConfig(): void {
     if (!this.configVpa || this.savingConfig()) return;
     this.savingConfig.set(true);
+    this.configError.set(null);
     this.settingsApi
       .updatePayments({ upiVpa: this.configVpa, payeeName: this.configPayeeName || 'Pratiyogita' })
       .pipe(finalize(() => this.savingConfig.set(false)))
-      .subscribe(() => {
-        this.showConfigureForm.set(false);
-        this.loadUpiLink();
+      .subscribe({
+        next: () => {
+          this.showConfigureForm.set(false);
+          this.loadUpiLink();
+        },
+        error: () => this.configError.set('pratiyogita.contribute.configSaveError'),
       });
   }
 
@@ -224,7 +234,7 @@ export class ContributeComponent {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => this.submitted.set(true),
-        error: () => this.submitError.set('Could not record your contribution right now — please try again.'),
+        error: () => this.submitError.set('pratiyogita.contribute.submitError'),
       });
   }
 }

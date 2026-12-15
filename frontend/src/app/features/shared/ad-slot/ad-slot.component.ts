@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, input } from '@angular/core';
 import { AdSenseService } from '../../../core/services/adsense.service';
 import { EcosystemConfigService } from '../../../core/services/ecosystem-config.service';
+import { LocaleService } from '../../../core/services/locale.service';
+import { BUILTIN_EN } from '../../../core/services/locale.strings';
 
 @Component({
   selector: 'app-ad-slot',
@@ -22,14 +24,14 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
     } @else if (sponsorReady()) {
       <aside class="sponsor-banner" [class]="'sponsor-banner ad-' + placement()">
         <div class="sponsor-copy">
-          <span class="sponsor-badge">{{ ads()?.sponsorBadge || 'Featured' }}</span>
+          <span class="sponsor-badge">{{ sponsorBadge() }}</span>
           <strong class="sponsor-title">{{ ads()?.sponsorTitle }}</strong>
           @if (ads()?.sponsorDescription) {
             <span class="sponsor-desc">{{ ads()?.sponsorDescription }}</span>
           }
         </div>
         <a [href]="sponsorHref()!" target="_blank" rel="noopener sponsored" class="sponsor-cta">
-          {{ ads()?.sponsorCtaText || 'Learn More' }} ->
+          {{ sponsorCta() }} <span aria-hidden="true">→</span>
         </a>
       </aside>
     }
@@ -72,6 +74,7 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
 export class AdSlotComponent {
   private readonly ecosystem = inject(EcosystemConfigService);
   private readonly adSense = inject(AdSenseService);
+  private readonly locale = inject(LocaleService);
 
   readonly placement = input<'header' | 'infeed' | 'sidebar' | 'footer'>('infeed');
 
@@ -84,7 +87,13 @@ export class AdSlotComponent {
   });
   readonly slotId = computed(() => this.adSense.slotForPlacement(this.ads(), this.placement()));
   readonly adReady = computed(() => !!this.ads()?.adsEnabled && !!this.clientId() && !!this.slotId());
-  readonly adLabel = computed(() => this.ads()?.adLabel?.trim() || 'Advertisement');
+  readonly adLabel = computed(() => this.localized(this.ads()?.adLabel, 'pratiyogita.ads.label', 'Advertisement'));
+  readonly sponsorBadge = computed(() =>
+    this.localized(this.ads()?.sponsorBadge, 'pratiyogita.ads.sponsorBadge', 'Featured')
+  );
+  readonly sponsorCta = computed(() =>
+    this.localized(this.ads()?.sponsorCtaText, 'pratiyogita.ads.learnMore', 'Learn More')
+  );
   readonly sponsorHref = computed(() => this.adSense.safeSponsorUrl(this.ads()?.sponsorUrl));
   readonly sponsorReady = computed(() => {
     const cfg = this.ads();
@@ -94,6 +103,12 @@ export class AdSlotComponent {
       && !!cfg.sponsorTitle?.trim()
       && !!this.sponsorHref();
   });
+
+  /** Empty or shipped-default (English) admin text is replaced by the active language's built-in text. */
+  private localized(value: string | null | undefined, key: string, serverDefault: string): string {
+    const v = value?.trim();
+    return v && v !== serverDefault && v !== BUILTIN_EN[key] ? v : this.locale.t(key);
+  }
 
   constructor() {
     effect(() => {
