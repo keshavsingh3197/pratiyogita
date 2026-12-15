@@ -1,5 +1,4 @@
 import { Component, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { finalize } from 'rxjs';
 import { NewsService } from '../../core/services/news.service';
 import { LocaleService } from '../../core/services/locale.service';
@@ -8,17 +7,17 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
 
 @Component({
   selector: 'app-news',
-  imports: [DatePipe, LoadingStateComponent],
+  imports: [LoadingStateComponent],
   template: `
     <header class="page-intro">
-      <h1>{{ locale.t('pratiyogita.news.title', 'News') }}</h1>
-      <p>{{ locale.t('pratiyogita.news.subtitle', "What's next — results announcements, deadlines and upcoming events.") }}</p>
+      <h1>{{ locale.t('pratiyogita.news.title') }}</h1>
+      <p>{{ locale.t('pratiyogita.news.subtitle') }}</p>
     </header>
 
     @if (loading() && !posts().length) {
-      <app-loading-state variant="rows" [count]="4" label="Loading latest announcements…" />
+      <app-loading-state variant="rows" [count]="4" [label]="locale.t('pratiyogita.news.loading')" />
     } @else if (error() && !posts().length) {
-      <app-loading-state [error]="error()" (retry)="loadNews()" />
+      <app-loading-state [error]="error() ? locale.t(error()!) : null" (retry)="loadNews()" />
     } @else if (posts().length) {
       <ul class="stack news-list" role="list">
         @for (post of posts(); track post.id) {
@@ -26,10 +25,10 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
             <article class="card news-card" [attr.aria-labelledby]="'news-' + post.id">
               <div class="news-top">
                 @if (post.publishedAt) {
-                  <time class="meta" [attr.datetime]="post.publishedAt">{{ post.publishedAt | date: 'mediumDate' }}</time>
+                  <time class="meta" [attr.datetime]="post.publishedAt">{{ locale.formatDate(post.publishedAt) }}</time>
                 }
                 @if (isRecent(post)) {
-                  <span class="badge badge-ok">{{ locale.t('pratiyogita.news.new', 'New') }}</span>
+                  <span class="badge badge-ok">{{ locale.t('pratiyogita.news.new') }}</span>
                 }
               </div>
               <h2 class="news-title" [id]="'news-' + post.id">{{ post.title }}</h2>
@@ -37,7 +36,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                 <p>{{ post.summary }}</p>
               }
               @if (post.tags.length) {
-                <ul class="tags" role="list" [attr.aria-label]="locale.t('pratiyogita.news.tags', 'Tags')">
+                <ul class="tags" role="list" [attr.aria-label]="locale.t('pratiyogita.news.tags')">
                   @for (tag of post.tags; track tag) {
                     <li class="tag">#{{ tag }}</li>
                   }
@@ -48,7 +47,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
         }
       </ul>
     } @else {
-      <div class="empty-state">{{ locale.t('pratiyogita.news.empty', 'No news yet — check back soon.') }}</div>
+      <div class="empty-state">{{ locale.t('pratiyogita.news.empty') }}</div>
     }
   `,
   styles: `
@@ -94,7 +93,7 @@ export class NewsComponent {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (list) => this.posts.set(list.map((p) => ({ ...p, tags: p.tags ?? [] }))),
-        error: () => this.error.set('Could not load news right now. Please try again.'),
+        error: () => this.error.set('pratiyogita.news.loadError'),
       });
   }
 }

@@ -5,7 +5,7 @@ import { LocationsService } from '../../core/services/locations.service';
 import { CategoriesService } from '../../core/services/categories.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { AdMonetizationConfig, EcosystemConfigService } from '../../core/services/ecosystem-config.service';
-import { LocaleService, SiteLocalizationConfigDto } from '../../core/services/locale.service';
+import { LocaleService, SUPPORTED_LANGUAGES, SiteLocalizationConfigDto } from '../../core/services/locale.service';
 import { CompetitionCategory, CompetitionType, Location, PaymentSettings } from '../../core/models/domain.models';
 import { LoadingStateComponent } from '../shared/loading/loading-state.component';
 
@@ -13,172 +13,178 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
   selector: 'app-master-data',
   imports: [FormsModule, LoadingStateComponent],
   template: `
-    <h1>Manage master data &amp; platform settings</h1>
-    <p>Admin-only. Locations, competition categories, payment target, and dynamic site branding are managed here.</p>
+    <h1>{{ locale.t('pratiyogita.admin.title') }}</h1>
+    <p>{{ locale.t('pratiyogita.admin.intro') }}</p>
 
     <div class="stack sections">
       <section class="card">
-        <h2>Site Branding &amp; Central Ecosystem</h2>
-        <p>Controls the header title, landing hero text, and ecosystem switcher dynamically without redeployment.</p>
+        <h2>{{ locale.t('pratiyogita.admin.branding.title') }}</h2>
+        <p>{{ locale.t('pratiyogita.admin.branding.desc') }}</p>
         <div class="grid payment-grid">
           <div class="field">
-            <label for="siteName">Site Name</label>
+            <label for="siteName">{{ locale.t('pratiyogita.admin.branding.siteName') }}</label>
             <input id="siteName" [(ngModel)]="siteName" name="siteName" />
           </div>
           <div class="field">
-            <label for="heroBadge">Hero Badge</label>
+            <label for="heroBadge">{{ locale.t('pratiyogita.admin.branding.heroBadge') }}</label>
             <input id="heroBadge" [(ngModel)]="heroBadge" name="heroBadge" />
           </div>
           <div class="field full-span">
-            <label for="heroTitle">Hero Title</label>
+            <label for="heroTitle">{{ locale.t('pratiyogita.admin.branding.heroTitle') }}</label>
             <input id="heroTitle" [(ngModel)]="heroTitle" name="heroTitle" />
           </div>
           <div class="field full-span">
-            <label for="heroSubtitle">Hero Subtitle</label>
+            <label for="heroSubtitle">{{ locale.t('pratiyogita.admin.branding.heroSubtitle') }}</label>
             <textarea id="heroSubtitle" rows="2" [(ngModel)]="heroSubtitle" name="heroSubtitle"></textarea>
           </div>
           <div class="field full-span">
-            <label for="tagline">Tagline</label>
+            <label for="tagline">{{ locale.t('pratiyogita.admin.branding.tagline') }}</label>
             <input id="tagline" [(ngModel)]="tagline" name="tagline" />
           </div>
           <div class="field">
-            <label for="centralUrl">Central Config URL</label>
+            <label for="centralUrl">{{ locale.t('pratiyogita.admin.branding.centralUrl') }}</label>
             <input id="centralUrl" [(ngModel)]="centralConfigUrl" name="centralUrl" />
           </div>
           <div class="field checkbox-row">
             <label>
               <input type="checkbox" [(ngModel)]="showEcosystemBar" name="showEcosystemBar" />
-              Show Top Ecosystem Switcher Bar
+              {{ locale.t('pratiyogita.admin.branding.showEcosystemBar') }}
             </label>
           </div>
           <div class="field full-span">
             <hr />
-            <strong>Google AdSense &amp; Sponsor Monetization (Runtime Config)</strong>
+            <strong>{{ locale.t('pratiyogita.admin.ads.title') }}</strong>
           </div>
           <div class="field checkbox-row full-span">
             <label>
               <input type="checkbox" [(ngModel)]="adsForm.adsEnabled" name="adsEnabled" />
-              Enable Google AdSense Slots
+              {{ locale.t('pratiyogita.admin.ads.enable') }}
             </label>
           </div>
           <div class="field">
-            <label>AdSense Publisher ID (Central Admin)</label>
+            <span class="field-label">{{ locale.t('pratiyogita.admin.ads.publisherId') }}</span>
             <div class="central-status-box">
               @if (centralAdSenseClientId() || adsForm.adSenseClientId) {
                 <span class="status-pill ok">✓ {{ centralAdSenseClientId() || adsForm.adSenseClientId }}</span>
               } @else {
-                <span class="status-pill muted">Not configured in Central Admin</span>
+                <span class="status-pill muted">{{ locale.t('pratiyogita.admin.ads.notConfigured') }}</span>
               }
               <a [href]="ecosystem.adminPortalUrl() + '/settings?tab=integrations'" target="_blank" rel="noopener" class="central-link">
-                Edit in Central Admin &rarr;
+                {{ locale.t('pratiyogita.admin.ads.editCentral') }}
               </a>
             </div>
           </div>
           <div class="field">
-            <label for="adLabel">Ad Container Label</label>
-            <input id="adLabel" [(ngModel)]="adsForm.adLabel" name="adLabel" placeholder="Advertisement" />
+            <label for="adLabel">{{ locale.t('pratiyogita.admin.ads.label') }}</label>
+            <input id="adLabel" [(ngModel)]="adsForm.adLabel" name="adLabel" [placeholder]="locale.t('pratiyogita.ads.label')" />
           </div>
           <div class="field">
-            <label for="inFeedSlot">In-Feed Ad Slot ID</label>
-            <input id="inFeedSlot" [(ngModel)]="adsForm.inFeedAdSlotId" name="inFeedSlot" placeholder="10-digit slot ID" />
+            <label for="inFeedSlot">{{ locale.t('pratiyogita.admin.ads.inFeed') }}</label>
+            <input id="inFeedSlot" [(ngModel)]="adsForm.inFeedAdSlotId" name="inFeedSlot" [placeholder]="locale.t('pratiyogita.admin.ads.slotPlaceholder')" />
           </div>
           <div class="field">
-            <label for="footerSlot">Footer Ad Slot ID</label>
-            <input id="footerSlot" [(ngModel)]="adsForm.footerAdSlotId" name="footerSlot" placeholder="10-digit slot ID" />
+            <label for="footerSlot">{{ locale.t('pratiyogita.admin.ads.footer') }}</label>
+            <input id="footerSlot" [(ngModel)]="adsForm.footerAdSlotId" name="footerSlot" [placeholder]="locale.t('pratiyogita.admin.ads.slotPlaceholder')" />
           </div>
           <div class="field checkbox-row full-span">
             <label>
               <input type="checkbox" [(ngModel)]="adsForm.sponsorBannerEnabled" name="sponsorEnabled" />
-              Enable Sponsor Banner Fallback
+              {{ locale.t('pratiyogita.admin.ads.sponsorEnable') }}
             </label>
           </div>
           <div class="field">
-            <label for="sponsorTitle">Sponsor Title</label>
-            <input id="sponsorTitle" [(ngModel)]="adsForm.sponsorTitle" name="sponsorTitle" placeholder="Study Kits / Sponsor" />
+            <label for="sponsorTitle">{{ locale.t('pratiyogita.admin.ads.sponsorTitle') }}</label>
+            <input id="sponsorTitle" [(ngModel)]="adsForm.sponsorTitle" name="sponsorTitle" [placeholder]="locale.t('pratiyogita.admin.ads.sponsorTitlePlaceholder')" />
           </div>
           <div class="field">
-            <label for="sponsorUrl">Sponsor URL (https://)</label>
+            <label for="sponsorUrl">{{ locale.t('pratiyogita.admin.ads.sponsorUrl') }}</label>
             <input id="sponsorUrl" [(ngModel)]="adsForm.sponsorUrl" name="sponsorUrl" placeholder="https://..." />
           </div>
         </div>
         <div class="row action-row">
           <button type="button" class="btn btn-primary" (click)="saveBranding()" [disabled]="savingBranding()">
-            @if (savingBranding()) { <span class="btn-spin" aria-hidden="true"></span>Saving branding… } @else { Save branding settings }
+            @if (savingBranding()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('pratiyogita.admin.branding.saving') }} } @else { {{ locale.t('pratiyogita.admin.branding.save') }} }
           </button>
           <a [href]="ecosystem.adminPortalUrl() + '/website'" target="_blank" rel="noopener" class="btn btn-outline">
-            Manage Websites &amp; Channels in Central Admin →
+            {{ locale.t('pratiyogita.admin.branding.manageCentral') }}
           </a>
         </div>
         @if (brandingSaved()) {
-          <p class="notice" role="status">Branding settings saved and applied live.</p>
+          <p class="notice" role="status">{{ locale.t('pratiyogita.admin.branding.saved') }}</p>
+        }
+        @if (brandingError()) {
+          <p class="error-text" role="alert">{{ locale.t('pratiyogita.common.saveError') }}</p>
         }
         <p class="meta-hint">
-          Synced {{ ecosystem.websites().length }} ecosystem app(s) and {{ ecosystem.footerChannels().length }} footer channel(s) from Central Config.
+          {{ locale.tf('pratiyogita.admin.branding.synced', { apps: locale.formatNumber(ecosystem.websites().length), channels: locale.formatNumber(ecosystem.footerChannels().length) }) }}
         </p>
       </section>
 
       <section class="card">
-        <h2>Language &amp; Localization Policy</h2>
-        <p>Default language comes from Central Admin MongoDB (<code>websites.pratiyogita</code>). Enable per-site override here only when this website needs its own settings.</p>
+        <h2>{{ locale.t('pratiyogita.admin.loc.title') }}</h2>
+        <p>{{ locale.t('pratiyogita.admin.loc.descBefore') }}<code>websites.pratiyogita</code>{{ locale.t('pratiyogita.admin.loc.descAfter') }}</p>
         <p class="meta-hint">
-          Effective control: <strong>{{ locale.policy().controlledBy }}</strong> &middot;
-          Default: <strong>{{ locale.policy().defaultLocale.toUpperCase() }}</strong> &middot;
-          Enabled: <strong>{{ locale.policy().enabledLocales.join(', ') }}</strong>
+          {{ locale.t('pratiyogita.admin.loc.effective') }}: <strong>{{ controlledByLabel() }}</strong> &middot;
+          {{ locale.t('pratiyogita.admin.loc.default') }}: <strong>{{ languageName(locale.policy().defaultLocale) }}</strong> &middot;
+          {{ locale.t('pratiyogita.admin.loc.enabled') }}: <strong>{{ enabledLanguageNames() }}</strong>
         </p>
         <div class="grid payment-grid">
           <div class="field checkbox-row full-span">
             <label>
               <input type="checkbox" [(ngModel)]="locForm.overrideCentralLocalization" name="overrideCentralLoc" />
-              Override Central Admin localization settings on Pratiyogita
+              {{ locale.t('pratiyogita.admin.loc.override') }}
             </label>
           </div>
           <div class="field">
-            <label for="locDefault">Default Language</label>
+            <label for="locDefault">{{ locale.t('pratiyogita.admin.loc.defaultLanguage') }}</label>
             <select id="locDefault" [(ngModel)]="locForm.defaultLocale" name="locDefault" [disabled]="!locForm.overrideCentralLocalization">
-              <option value="en">English (en)</option>
-              <option value="hi">हिन्दी (hi)</option>
+              <option value="en" lang="en">English</option>
+              <option value="hi" lang="hi">हिन्दी</option>
             </select>
           </div>
-          <div class="field checkbox-row" style="gap: 1rem; flex-wrap: wrap;">
-            <label><input type="checkbox" [checked]="locHas('en')" (change)="toggleLocalLocale('en')" [disabled]="!locForm.overrideCentralLocalization" /> EN</label>
-            <label><input type="checkbox" [checked]="locHas('hi')" (change)="toggleLocalLocale('hi')" [disabled]="!locForm.overrideCentralLocalization" /> HI</label>
+          <div class="field checkbox-row" style="gap: 1rem; flex-wrap: wrap;" role="group" [attr.aria-label]="locale.t('pratiyogita.admin.loc.enabledLanguages')">
+            <label><input type="checkbox" [checked]="locHas('en')" (change)="toggleLocalLocale('en')" [disabled]="!locForm.overrideCentralLocalization" /> <span lang="en">English</span></label>
+            <label><input type="checkbox" [checked]="locHas('hi')" (change)="toggleLocalLocale('hi')" [disabled]="!locForm.overrideCentralLocalization" /> <span lang="hi">हिन्दी</span></label>
           </div>
           <div class="field checkbox-row full-span" style="justify-content: flex-start; gap: 1.25rem; flex-wrap: wrap;">
-            <label><input type="checkbox" [(ngModel)]="locForm.showLanguagePicker" name="locShowPicker" [disabled]="!locForm.overrideCentralLocalization" /> Show Language Switcher</label>
-            <label><input type="checkbox" [(ngModel)]="locForm.allowVisitorLanguageSwitch" name="locAllowSwitch" [disabled]="!locForm.overrideCentralLocalization" /> Allow Visitor Switch</label>
-            <label><input type="checkbox" [(ngModel)]="locForm.forceLocale" name="locForce" [disabled]="!locForm.overrideCentralLocalization" /> Force Default (Lock)</label>
+            <label><input type="checkbox" [(ngModel)]="locForm.showLanguagePicker" name="locShowPicker" [disabled]="!locForm.overrideCentralLocalization" /> {{ locale.t('pratiyogita.admin.loc.showPicker') }}</label>
+            <label><input type="checkbox" [(ngModel)]="locForm.allowVisitorLanguageSwitch" name="locAllowSwitch" [disabled]="!locForm.overrideCentralLocalization" /> {{ locale.t('pratiyogita.admin.loc.allowSwitch') }}</label>
+            <label><input type="checkbox" [(ngModel)]="locForm.forceLocale" name="locForce" [disabled]="!locForm.overrideCentralLocalization" /> {{ locale.t('pratiyogita.admin.loc.force') }}</label>
           </div>
         </div>
         <div class="row action-row">
           <button type="button" class="btn btn-primary" (click)="saveLocalizationPolicy()" [disabled]="savingLocalization()">
-            @if (savingLocalization()) { <span class="btn-spin" aria-hidden="true"></span>Saving localization… } @else { Save localization policy }
+            @if (savingLocalization()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('pratiyogita.admin.loc.saving') }} } @else { {{ locale.t('pratiyogita.admin.loc.save') }} }
           </button>
         </div>
         @if (localizationSaved()) {
-          <p class="notice" role="status">Localization policy saved directly to MongoDB and applied live.</p>
+          <p class="notice" role="status">{{ locale.t('pratiyogita.admin.loc.saved') }}</p>
+        }
+        @if (localizationError()) {
+          <p class="error-text" role="alert">{{ locale.t('pratiyogita.common.saveError') }}</p>
         }
       </section>
 
       <section class="card">
-        <h2>Locations (cities)</h2>
+        <h2>{{ locale.t('pratiyogita.admin.locations.title') }}</h2>
         <div class="row add-row">
-          <input [(ngModel)]="newCity" name="newCity" placeholder="City" aria-label="City" />
-          <input [(ngModel)]="newState" name="newState" placeholder="State" aria-label="State" />
-          <input [(ngModel)]="newDistrict" name="newDistrict" placeholder="District (optional)" aria-label="District (optional)" />
-          <input [(ngModel)]="newVillage" name="newVillage" placeholder="Village/town (optional)" aria-label="Village or town (optional)" />
+          <input [(ngModel)]="newCity" name="newCity" [placeholder]="locale.t('pratiyogita.admin.locations.city')" [attr.aria-label]="locale.t('pratiyogita.admin.locations.city')" />
+          <input [(ngModel)]="newState" name="newState" [placeholder]="locale.t('pratiyogita.admin.locations.state')" [attr.aria-label]="locale.t('pratiyogita.admin.locations.state')" />
+          <input [(ngModel)]="newDistrict" name="newDistrict" [placeholder]="locale.t('pratiyogita.admin.locations.districtOptional')" [attr.aria-label]="locale.t('pratiyogita.admin.locations.districtOptional')" />
+          <input [(ngModel)]="newVillage" name="newVillage" [placeholder]="locale.t('pratiyogita.admin.locations.villageOptional')" [attr.aria-label]="locale.t('pratiyogita.admin.locations.villageOptional')" />
           <button type="button" class="btn btn-primary" (click)="addLocation()" [disabled]="addingLocation()">
-            @if (addingLocation()) { <span class="btn-spin" aria-hidden="true"></span>Adding… } @else { Add }
+            @if (addingLocation()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('pratiyogita.common.adding') }} } @else { {{ locale.t('pratiyogita.common.add') }} }
           </button>
         </div>
         @if (locationError()) {
-          <p class="error-text" role="alert">{{ locationError() }}</p>
+          <p class="error-text" role="alert">{{ locale.t(locationError()!) }}</p>
         }
         @if (loadingLocations()) {
-          <app-loading-state variant="rows" [count]="3" label="Loading locations…" />
+          <app-loading-state variant="rows" [count]="3" [label]="locale.t('pratiyogita.admin.locations.loading')" />
         } @else {
-          <div class="table-wrap" role="region" aria-label="Locations" tabindex="0">
+          <div class="table-wrap" role="region" [attr.aria-label]="locale.t('pratiyogita.admin.locations.region')" tabindex="0">
           <table>
-            <thead><tr><th scope="col">City</th><th scope="col">District</th><th scope="col">State</th><th scope="col">Country</th></tr></thead>
+            <thead><tr><th scope="col">{{ locale.t('pratiyogita.admin.locations.city') }}</th><th scope="col">{{ locale.t('pratiyogita.admin.locations.district') }}</th><th scope="col">{{ locale.t('pratiyogita.admin.locations.state') }}</th><th scope="col">{{ locale.t('pratiyogita.admin.locations.country') }}</th></tr></thead>
             <tbody>
               @for (l of locations(); track l.id) {
                 <tr>
@@ -188,7 +194,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                   <td>{{ l.country }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="empty-cell">No locations yet.</td></tr>
+                <tr><td colspan="4" class="empty-cell">{{ locale.t('pratiyogita.admin.locations.empty') }}</td></tr>
               }
             </tbody>
           </table>
@@ -197,35 +203,35 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       </section>
 
       <section class="card">
-        <h2>Competition categories</h2>
+        <h2>{{ locale.t('pratiyogita.admin.categories.title') }}</h2>
         <div class="row add-row">
-          <input [(ngModel)]="newCategoryName" name="newCategoryName" placeholder="e.g. Cricket (U-14)" aria-label="Category name" />
-          <select [(ngModel)]="newCategoryType" name="newCategoryType" aria-label="Category type">
-            <option value="Academic">Academic</option>
-            <option value="Sports">Sports</option>
+          <input [(ngModel)]="newCategoryName" name="newCategoryName" [placeholder]="locale.t('pratiyogita.admin.categories.namePlaceholder')" [attr.aria-label]="locale.t('pratiyogita.admin.categories.name')" />
+          <select [(ngModel)]="newCategoryType" name="newCategoryType" [attr.aria-label]="locale.t('pratiyogita.admin.categories.type')">
+            <option value="Academic">{{ locale.t('pratiyogita.competitions.typeAcademic') }}</option>
+            <option value="Sports">{{ locale.t('pratiyogita.competitions.typeSports') }}</option>
           </select>
           <button type="button" class="btn btn-primary" (click)="addCategory()" [disabled]="addingCategory()">
-            @if (addingCategory()) { <span class="btn-spin" aria-hidden="true"></span>Adding… } @else { Add }
+            @if (addingCategory()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('pratiyogita.common.adding') }} } @else { {{ locale.t('pratiyogita.common.add') }} }
           </button>
         </div>
         @if (categoryError()) {
-          <p class="error-text" role="alert">{{ categoryError() }}</p>
+          <p class="error-text" role="alert">{{ locale.t(categoryError()!) }}</p>
         }
         @if (loadingCategories()) {
-          <app-loading-state variant="rows" [count]="3" label="Loading categories…" />
+          <app-loading-state variant="rows" [count]="3" [label]="locale.t('pratiyogita.admin.categories.loading')" />
         } @else {
-          <div class="table-wrap" role="region" aria-label="Competition categories" tabindex="0">
+          <div class="table-wrap" role="region" [attr.aria-label]="locale.t('pratiyogita.admin.categories.title')" tabindex="0">
           <table class="compact">
-            <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">{{ locale.t('pratiyogita.common.name') }}</th><th scope="col">{{ locale.t('pratiyogita.common.type') }}</th><th scope="col"><span class="sr-only">{{ locale.t('pratiyogita.common.actions') }}</span></th></tr></thead>
             <tbody>
               @for (c of categories(); track c.id) {
                 <tr>
                   <td>{{ c.name }}</td>
-                  <td>{{ c.type }}</td>
-                  <td class="actions"><button type="button" class="btn btn-outline btn-danger" (click)="deleteCategory(c.id)" [attr.aria-label]="'Delete category ' + c.name">Delete</button></td>
+                  <td>{{ typeLabel(c.type) }}</td>
+                  <td class="actions"><button type="button" class="btn btn-outline btn-danger" (click)="deleteCategory(c.id)" [attr.aria-label]="locale.tf('pratiyogita.admin.categories.delete', { name: c.name })">{{ locale.t('pratiyogita.common.delete') }}</button></td>
                 </tr>
               } @empty {
-                <tr><td colspan="3" class="empty-cell">No categories yet.</td></tr>
+                <tr><td colspan="3" class="empty-cell">{{ locale.t('pratiyogita.admin.categories.empty') }}</td></tr>
               }
             </tbody>
           </table>
@@ -234,23 +240,26 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       </section>
 
       <section class="card">
-        <h2>Payment settings</h2>
-        <p>The UPI id contributors pay to on the Contribute page.</p>
+        <h2>{{ locale.t('pratiyogita.admin.payments.title') }}</h2>
+        <p>{{ locale.t('pratiyogita.admin.payments.desc') }}</p>
         <div class="grid payment-grid">
           <div class="field">
-            <label for="upiVpa">UPI VPA</label>
-            <input id="upiVpa" [(ngModel)]="upiVpa" name="upiVpa" placeholder="yourname@bank" />
+            <label for="upiVpa">{{ locale.t('pratiyogita.contribute.upiVpa') }}</label>
+            <input id="upiVpa" [(ngModel)]="upiVpa" name="upiVpa" [placeholder]="locale.t('pratiyogita.contribute.vpaPlaceholder')" />
           </div>
           <div class="field">
-            <label for="payeeName">Payee name</label>
+            <label for="payeeName">{{ locale.t('pratiyogita.contribute.payeeName') }}</label>
             <input id="payeeName" [(ngModel)]="payeeName" name="payeeName" />
           </div>
         </div>
         <button type="button" class="btn btn-primary" (click)="savePayments()" [disabled]="savingPayments()">
-          @if (savingPayments()) { <span class="btn-spin" aria-hidden="true"></span>Saving… } @else { Save }
+          @if (savingPayments()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('pratiyogita.common.saving') }} } @else { {{ locale.t('pratiyogita.common.save') }} }
         </button>
         @if (paymentsSaved()) {
-          <p class="notice" role="status">Saved — the Contribute page now uses this UPI id.</p>
+          <p class="notice" role="status">{{ locale.t('pratiyogita.admin.payments.saved') }}</p>
+        }
+        @if (paymentsError()) {
+          <p class="error-text" role="alert">{{ locale.t('pratiyogita.common.saveError') }}</p>
         }
       </section>
     </div>
@@ -276,6 +285,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
     .status-pill.muted { color: var(--fg-muted, #64748b); }
     .central-link { color: var(--primary-600, #2563eb); font-weight: 600; text-decoration: none; font-size: 0.82rem; }
     .central-link:hover { text-decoration: underline; }
+    .field-label { font-weight: 600; font-size: 0.875rem; }
     @media (max-width: 560px) { .payment-grid { grid-template-columns: 1fr; } }
   `,
 })
@@ -301,6 +311,9 @@ export class MasterDataComponent {
   protected readonly paymentsSaved = signal(false);
   protected readonly brandingSaved = signal(false);
   protected readonly centralAdSenseClientId = signal('');
+  protected readonly brandingError = signal(false);
+  protected readonly localizationError = signal(false);
+  protected readonly paymentsError = signal(false);
 
   protected newCity = '';
   protected newState = '';
@@ -362,6 +375,25 @@ export class MasterDataComponent {
     });
   }
 
+  protected typeLabel(type: CompetitionType): string {
+    return type === 'Sports'
+      ? this.locale.t('pratiyogita.competitions.typeSports')
+      : this.locale.t('pratiyogita.competitions.typeAcademic');
+  }
+
+  protected languageName(code: string): string {
+    return SUPPORTED_LANGUAGES.find((l) => l.code === code)?.label ?? code;
+  }
+
+  protected enabledLanguageNames(): string {
+    return this.locale.policy().enabledLocales.map((c) => this.languageName(c)).join(', ');
+  }
+
+  protected controlledByLabel(): string {
+    const by = this.locale.policy().controlledBy;
+    return this.locale.t(`pratiyogita.policy.controlledBy.${by}`, by);
+  }
+
   locHas(code: string): boolean {
     return this.locForm.enabledLocales.includes(code);
   }
@@ -380,15 +412,20 @@ export class MasterDataComponent {
   saveLocalizationPolicy(): void {
     if (this.savingLocalization()) return;
     this.localizationSaved.set(false);
+    this.localizationError.set(false);
     this.savingLocalization.set(true);
     this.locale.updateSiteLocalization({ ...this.locForm })
       .pipe(finalize(() => this.savingLocalization.set(false)))
-      .subscribe(() => this.localizationSaved.set(true));
+      .subscribe({
+        next: () => this.localizationSaved.set(true),
+        error: () => this.localizationError.set(true),
+      });
   }
 
   saveBranding(): void {
     if (this.savingBranding()) return;
     this.brandingSaved.set(false);
+    this.brandingError.set(false);
     this.savingBranding.set(true);
     this.settingsApi
       .updateBranding({
@@ -402,9 +439,12 @@ export class MasterDataComponent {
         ads: { ...this.adsForm },
       })
       .pipe(finalize(() => this.savingBranding.set(false)))
-      .subscribe(() => {
-        this.ecosystem.refresh();
-        this.brandingSaved.set(true);
+      .subscribe({
+        next: () => {
+          this.ecosystem.refresh();
+          this.brandingSaved.set(true);
+        },
+        error: () => this.brandingError.set(true),
       });
   }
 
@@ -443,7 +483,7 @@ export class MasterDataComponent {
           this.newCity = this.newState = this.newDistrict = this.newVillage = '';
           this.reloadLocations();
         },
-        error: () => this.locationError.set('Could not add that location — sign-in may have expired.'),
+        error: () => this.locationError.set('pratiyogita.admin.locations.addError'),
       });
   }
 
@@ -458,22 +498,30 @@ export class MasterDataComponent {
           this.newCategoryName = '';
           this.reloadCategories();
         },
-        error: () => this.categoryError.set('Could not add that category — sign-in may have expired.'),
+        error: () => this.categoryError.set('pratiyogita.admin.categories.addError'),
       });
   }
 
   deleteCategory(id: string): void {
-    this.categoriesApi.delete(id).subscribe(() => this.reloadCategories());
+    this.categoryError.set(null);
+    this.categoriesApi.delete(id).subscribe({
+      next: () => this.reloadCategories(),
+      error: () => this.categoryError.set('pratiyogita.admin.categories.deleteError'),
+    });
   }
 
   savePayments(): void {
     if (!this.upiVpa || this.savingPayments()) return;
     this.paymentsSaved.set(false);
+    this.paymentsError.set(false);
     this.savingPayments.set(true);
     this.settingsApi
       .updatePayments({ upiVpa: this.upiVpa, payeeName: this.payeeName || this.siteName || 'Pratiyogita' })
       .pipe(finalize(() => this.savingPayments.set(false)))
-      .subscribe(() => this.paymentsSaved.set(true));
+      .subscribe({
+        next: () => this.paymentsSaved.set(true),
+        error: () => this.paymentsError.set(true),
+      });
   }
 
   private reloadLocations(): void {

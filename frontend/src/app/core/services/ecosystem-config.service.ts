@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { BUILTIN_EN } from './locale.strings';
+import { LocaleService } from './locale.service';
 
 export interface EcosystemWebsiteItem {
   key: string;
@@ -67,7 +69,17 @@ interface CentralConfigEnvelope {
 @Injectable({ providedIn: 'root' })
 export class EcosystemConfigService {
   private http = inject(HttpClient);
+  private locale = inject(LocaleService);
   private loaded = false;
+
+  /**
+   * Admin-edited branding text is a single string; when it is empty or still the shipped English
+   * default, show the built-in translation for the active language instead.
+   */
+  private localized(value: string | null | undefined, key: string): string {
+    const v = value?.trim();
+    return v && v !== BUILTIN_EN[key] ? v : this.locale.t(key);
+  }
 
   readonly siteTitle = signal<string>('');
   readonly values = signal<Record<string, string>>({});
@@ -94,7 +106,7 @@ export class EcosystemConfigService {
   );
 
   readonly creatorName = computed(
-    () => this.values()['ecosystem.creatorName'] || this.siteTitle() || 'Creator Network'
+    () => this.values()['ecosystem.creatorName'] || this.siteTitle() || this.locale.t('pratiyogita.brand.creatorFallback')
   );
 
   readonly copyrightNotice = computed(() => this.values()['ecosystem.copyrightNotice'] || '');
@@ -110,25 +122,16 @@ export class EcosystemConfigService {
     () => this.branding()?.siteName || this.values()['pratiyogita.title'] || 'Pratiyogita'
   );
 
-  readonly tagline = computed(
-    () =>
-      this.branding()?.tagline ||
-      this.values()['pratiyogita.tagline'] ||
-      'School exams, academic olympiads & sports tournaments platform.'
+  readonly tagline = computed(() =>
+    this.localized(this.branding()?.tagline || this.values()['pratiyogita.tagline'], 'pratiyogita.home.tagline')
   );
 
-  readonly heroBadge = computed(
-    () => this.branding()?.heroBadge || 'School exams · Olympiads · Sports tournaments'
-  );
+  readonly heroBadge = computed(() => this.localized(this.branding()?.heroBadge, 'pratiyogita.home.heroBadge'));
 
-  readonly heroTitle = computed(
-    () => this.branding()?.heroTitle || 'One place for every competition, every result, every topper.'
-  );
+  readonly heroTitle = computed(() => this.localized(this.branding()?.heroTitle, 'pratiyogita.home.heroTitle'));
 
-  readonly heroSubtitle = computed(
-    () =>
-      this.branding()?.heroSubtitle ||
-      'Schedules, live registrations, published results and location/school-wise leaderboards — for academic exams and sports tournaments alike.'
+  readonly heroSubtitle = computed(() =>
+    this.localized(this.branding()?.heroSubtitle, 'pratiyogita.home.heroSubtitle')
   );
 
   readonly showEcosystemBar = computed(() => this.branding()?.showEcosystemBar ?? true);

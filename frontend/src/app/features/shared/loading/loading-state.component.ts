@@ -9,15 +9,13 @@ import { LocaleService } from '../../../core/services/locale.service';
         <span><span aria-hidden="true">⚠️</span> {{ error }}</span>
         @if (showRetry) {
           <button type="button" class="btn btn-outline retry-btn" (click)="retry.emit()">
-            <span aria-hidden="true">↻</span> {{ locale.t('pratiyogita.common.retry', 'Try again') }}
+            <span aria-hidden="true">↻</span> {{ locale.t('pratiyogita.common.retry') }}
           </button>
         }
       </div>
     } @else if (variant === 'cards') {
-      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="label">
-        @if (label) {
-          <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ label }}</div>
-        }
+      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="text()">
+        <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ text() }}</div>
         <div class="grid grid-cards">
           @for (i of items(count); track i) {
             <div class="card skel-card">
@@ -30,10 +28,8 @@ import { LocaleService } from '../../../core/services/locale.service';
         </div>
       </div>
     } @else if (variant === 'rows') {
-      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="label">
-        @if (label) {
-          <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ label }}</div>
-        }
+      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="text()">
+        <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ text() }}</div>
         <div class="stack">
           @for (i of items(count); track i) {
             <div class="card skel-row">
@@ -47,7 +43,7 @@ import { LocaleService } from '../../../core/services/locale.service';
     } @else {
       <div class="spinner-box" role="status" aria-busy="true">
         <span class="mini-spin lg" aria-hidden="true"></span>
-        <span>{{ label }}</span>
+        <span>{{ text() }}</span>
       </div>
     }
   `,
@@ -140,10 +136,15 @@ export class LoadingStateComponent {
   protected readonly locale = inject(LocaleService);
   @Input() variant: 'spinner' | 'cards' | 'rows' = 'cards';
   @Input() count = 3;
-  @Input() label = 'Loading…';
+  /** Already-translated label; defaults to the generic "Loading…" in the active language. */
+  @Input() label = '';
   @Input() error: string | null = null;
   @Input() showRetry = true;
   @Output() retry = new EventEmitter<void>();
+
+  text(): string {
+    return this.label || this.locale.t('pratiyogita.common.loading');
+  }
 
   items(n: number): number[] {
     return Array.from({ length: Math.min(12, Math.max(1, Math.trunc(n) || 1)) }, (_, i) => i);

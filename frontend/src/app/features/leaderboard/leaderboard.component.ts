@@ -1,5 +1,4 @@
 import { Component, inject, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { LeaderboardService } from '../../core/services/leaderboard.service';
@@ -11,93 +10,93 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
 
 @Component({
   selector: 'app-leaderboard',
-  imports: [CurrencyPipe, FormsModule, LoadingStateComponent],
+  imports: [FormsModule, LoadingStateComponent],
   template: `
     <header class="page-intro">
-      <h1>{{ locale.t('pratiyogita.leaderboard.title', 'Top Performers') }}</h1>
-      <p>{{ locale.t('pratiyogita.leaderboard.subtitle', 'Filter by city or category to see location/field-wise rankings.') }}</p>
+      <h1>{{ locale.t('pratiyogita.leaderboard.title') }}</h1>
+      <p>{{ locale.t('pratiyogita.leaderboard.subtitle') }}</p>
     </header>
 
-    <div class="card filter-bar" role="search" aria-label="Filter top performers">
+    <div class="card filter-bar" role="search" [attr.aria-label]="locale.t('pratiyogita.leaderboard.filterLabel')">
       <div class="field">
-        <label for="city">{{ locale.t('pratiyogita.leaderboard.city', 'City') }}</label>
+        <label for="city">{{ locale.t('pratiyogita.leaderboard.city') }}</label>
         <select id="city" [(ngModel)]="city" (ngModelChange)="reload()">
-          <option value="">{{ locale.t('pratiyogita.leaderboard.allCities', 'All cities') }}</option>
+          <option value="">{{ locale.t('pratiyogita.leaderboard.allCities') }}</option>
           @for (c of cities(); track c) {
             <option [value]="c">{{ c }}</option>
           }
         </select>
       </div>
       <div class="field">
-        <label for="category">{{ locale.t('pratiyogita.leaderboard.category', 'Category') }}</label>
+        <label for="category">{{ locale.t('pratiyogita.leaderboard.category') }}</label>
         <select id="category" [(ngModel)]="category" (ngModelChange)="reload()">
-          <option value="">{{ locale.t('pratiyogita.leaderboard.allCategories', 'All categories') }}</option>
+          <option value="">{{ locale.t('pratiyogita.leaderboard.allCategories') }}</option>
           @for (c of categories(); track c.id) {
             <option [value]="c.name">{{ c.name }}</option>
           }
         </select>
       </div>
       @if (city || category) {
-        <button type="button" class="btn btn-outline clear-btn" (click)="clearFilters()">Clear filters</button>
+        <button type="button" class="btn btn-outline clear-btn" (click)="clearFilters()">{{ locale.t('pratiyogita.common.clearFilters') }}</button>
       }
     </div>
 
     @if (loadingToppers()) {
-      <app-loading-state variant="rows" [count]="5" label="Loading top performers…" />
+      <app-loading-state variant="rows" [count]="5" [label]="locale.t('pratiyogita.leaderboard.loading')" />
     } @else if (toppersError()) {
-      <app-loading-state [error]="toppersError()" (retry)="reload()" />
+      <app-loading-state [error]="toppersError() ? locale.t(toppersError()!) : null" (retry)="reload()" />
     } @else if (toppers().length) {
-      <div class="table-wrap" role="region" aria-label="Top performers" tabindex="0">
+      <div class="table-wrap" role="region" [attr.aria-label]="locale.t('pratiyogita.leaderboard.title')" tabindex="0">
         <table>
-          <caption class="sr-only">{{ locale.t('pratiyogita.leaderboard.title', 'Top Performers') }}</caption>
+          <caption class="sr-only">{{ locale.t('pratiyogita.leaderboard.title') }}</caption>
           <thead>
             <tr>
-              <th scope="col" class="num">Rank</th>
-              <th scope="col">Student</th>
-              <th scope="col">School</th>
-              <th scope="col">City</th>
-              <th scope="col">Competition</th>
-              <th scope="col" class="num">Score</th>
+              <th scope="col" class="num">{{ locale.t('pratiyogita.leaderboard.col.rank') }}</th>
+              <th scope="col">{{ locale.t('pratiyogita.leaderboard.col.student') }}</th>
+              <th scope="col">{{ locale.t('pratiyogita.leaderboard.col.school') }}</th>
+              <th scope="col">{{ locale.t('pratiyogita.leaderboard.col.city') }}</th>
+              <th scope="col">{{ locale.t('pratiyogita.leaderboard.col.competition') }}</th>
+              <th scope="col" class="num">{{ locale.t('pratiyogita.leaderboard.col.score') }}</th>
             </tr>
           </thead>
           <tbody>
             @for (t of toppers(); track t.studentProfileId + t.competitionId) {
               <tr>
                 <td class="num">
-                  <span class="rank-chip" [attr.data-rank]="(t.rank ?? 99) <= 3 ? t.rank : null">{{ t.rank ?? '–' }}</span>
+                  <span class="rank-chip" [attr.data-rank]="(t.rank ?? 99) <= 3 ? t.rank : null">{{ t.rank != null ? locale.formatNumber(t.rank) : '–' }}</span>
                 </td>
                 <th scope="row" class="student">{{ t.studentName }}</th>
                 <td>{{ t.schoolName }}</td>
                 <td>{{ t.city }}</td>
                 <td>{{ t.competitionName }}</td>
-                <td class="num score">{{ t.score }}</td>
+                <td class="num score">{{ locale.formatNumber(t.score) }}</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
     } @else {
-      <div class="empty-state">No results published yet for these filters.</div>
+      <div class="empty-state">{{ locale.t('pratiyogita.leaderboard.empty') }}</div>
     }
 
-    <h2 class="contributors-heading">{{ locale.t('pratiyogita.leaderboard.topContributors', 'Top contributors') }}</h2>
+    <h2 class="contributors-heading">{{ locale.t('pratiyogita.leaderboard.topContributors') }}</h2>
     @if (loadingContributors()) {
-      <app-loading-state variant="rows" [count]="3" label="Loading top contributors…" />
+      <app-loading-state variant="rows" [count]="3" [label]="locale.t('pratiyogita.leaderboard.loadingContributors')" />
     } @else if (contributorsError()) {
-      <app-loading-state [error]="contributorsError()" (retry)="loadContributors()" />
+      <app-loading-state [error]="contributorsError() ? locale.t(contributorsError()!) : null" (retry)="loadContributors()" />
     } @else if (contributors().length) {
       <ol class="contributors-list">
         @for (c of contributors(); track c.name; let i = $index) {
           <li class="card row">
-            <span class="rank">#{{ i + 1 }}</span>
+            <span class="rank">#{{ locale.formatNumber(i + 1) }}</span>
             <span class="name">{{ c.name }}</span>
-            <span class="amount">{{ c.total | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
-            <span class="badge">{{ c.contributionCount }} contribution(s)</span>
+            <span class="amount">{{ locale.formatCurrency(c.total) }}</span>
+            <span class="badge">{{ contributionCount(c.contributionCount) }}</span>
           </li>
         }
       </ol>
     } @else {
-      <div class="empty-state">No verified contributions yet.</div>
+      <div class="empty-state">{{ locale.t('pratiyogita.leaderboard.noContributors') }}</div>
     }
   `,
   styles: `
@@ -166,7 +165,7 @@ export class LeaderboardComponent {
       .pipe(finalize(() => this.loadingToppers.set(false)))
       .subscribe({
         next: (list) => this.toppers.set(list),
-        error: () => this.toppersError.set('Could not load rankings right now. Please try again.'),
+        error: () => this.toppersError.set('pratiyogita.leaderboard.loadError'),
       });
   }
 
@@ -178,8 +177,13 @@ export class LeaderboardComponent {
       .pipe(finalize(() => this.loadingContributors.set(false)))
       .subscribe({
         next: (list) => this.contributors.set(list),
-        error: () => this.contributorsError.set('Could not load contributors right now. Please try again.'),
+        error: () => this.contributorsError.set('pratiyogita.leaderboard.contributorsLoadError'),
       });
+  }
+
+  protected contributionCount(count: number): string {
+    const form = new Intl.PluralRules(this.locale.intlLocale()).select(count) === 'one' ? 'one' : 'other';
+    return this.locale.tf(`pratiyogita.leaderboard.contributionCount.${form}`, { count: this.locale.formatNumber(count) });
   }
 
   clearFilters(): void {

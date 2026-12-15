@@ -111,14 +111,10 @@ public sealed class CentralLocalizationService
                 ? normalizedReq
                 : policy.DefaultLocale);
 
-        var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        ApplyEntries(merged, BuiltInFallback(effectiveLocale));
-        if (snap.TranslationsByLocale.TryGetValue("en", out var centralEn))
-            ApplyEntries(merged, centralEn);
-        if (snap.TranslationsByLocale.TryGetValue(effectiveLocale, out var centralTarget))
-            ApplyEntries(merged, centralTarget);
-        if (local.OverrideCentralLocalization && local.LocalOverrides.TryGetValue(effectiveLocale, out var localMap))
-            ApplyEntries(merged, localMap);
+        var merged = MergeBundleEntries(
+            effectiveLocale,
+            snap.TranslationsByLocale,
+            local.OverrideCentralLocalization ? local.LocalOverrides : null);
 
         var version = ComputeVersion(effectiveLocale, snap, local);
         return new LocalizationBundleResponse(
@@ -308,6 +304,26 @@ public sealed class CentralLocalizationService
     private static string ComputeVersion(string locale, CentralSnapshot snap, SiteLocalizationConfig local) =>
         $"{locale}:{snap.LoadedAtUtc.Ticks:x}:{local.LastUpdatedAt.Ticks:x}";
 
+    /// <summary>
+    /// Builds the entries for one locale: built-in fallback, then the central catalogue for THAT
+    /// locale, then per-site overrides. Entries from another locale are never mixed in — a key that
+    /// has no Hindi translation is simply absent from the Hindi bundle so the client shows its own
+    /// built-in Hindi text instead of English.
+    /// </summary>
+    public static Dictionary<string, string> MergeBundleEntries(
+        string locale,
+        IReadOnlyDictionary<string, Dictionary<string, string>> centralByLocale,
+        IReadOnlyDictionary<string, Dictionary<string, string>>? localOverrides)
+    {
+        var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        ApplyEntries(merged, BuiltInFallback(locale));
+        if (centralByLocale.TryGetValue(locale, out var centralTarget))
+            ApplyEntries(merged, centralTarget);
+        if (localOverrides is not null && localOverrides.TryGetValue(locale, out var localMap))
+            ApplyEntries(merged, localMap);
+        return merged;
+    }
+
     private static void ApplyEntries(IDictionary<string, string> target, IReadOnlyDictionary<string, string> source)
     {
         foreach (var kv in source)
@@ -371,9 +387,9 @@ public sealed class CentralLocalizationService
                 ["pratiyogita.home.viewWinners"] = "विजेता सूची",
                 ["pratiyogita.winners.title"] = "विजेता सूची — लाइव स्ट्रीम क्विज़",
                 ["pratiyogita.winners.subtitle"] = "वे सत्यापित दर्शक जिन्होंने लाइव स्ट्रीम प्रश्नों का सही उत्तर दिया और रैंडम चयन से विजेता बने।",
-                ["pratiyogita.winners.privacyNote"] = "चैनल सत्यापन गोपनीयता: यूट्यूब साइन-इन केवल आपका सार्वजनिक चैनल नाम पढ़ता है और कभी भी ओऑथ टोकन या निजी डेटा लॉग या सेव नहीं करता।",
+                ["pratiyogita.winners.privacyNote"] = "चैनल सत्यापन गोपनीयता: YouTube साइन-इन केवल मेमोरी में आपका सार्वजनिक चैनल नाम पढ़ता है और OAuth टोकन या निजी डेटा कभी भी लॉग या सेव नहीं करता।",
                 ["pratiyogita.winners.activeQuiz"] = "सक्रिय लाइव क्विज़ — अभी उत्तर दें",
-                ["pratiyogita.winners.signInYouTube"] = "यूट्यूब चैनल से सत्यापित करें (जीरो-लॉग)",
+                ["pratiyogita.winners.signInYouTube"] = "YouTube चैनल से सत्यापित करें (बिना लॉग के)",
                 ["pratiyogita.winners.submitAnswer"] = "उत्तर सबमिट करें",
                 ["pratiyogita.winners.historyTitle"] = "पिछले विजेताओं का इतिहास",
                 ["ecosystem.language.label"] = "भाषा",
